@@ -200,7 +200,7 @@
     });});
     client.auth.onAuthStateChange((event,session)=>{
       if(config.journeyAvailable===true&&['SIGNED_IN','USER_UPDATED'].includes(event)){
-        macrosUI.clear();
+        if(macrosUI.sessionChanged)macrosUI.sessionChanged(session?.user?.id);else macrosUI.clear();
         if(!busy&&!updating&&!recoveryMode)setTimeout(()=>run(()=>auth.verify(),{revalidate:true}),0);
       }
       if(profileUI&&['SIGNED_IN','USER_UPDATED','TOKEN_REFRESHED'].includes(event)){

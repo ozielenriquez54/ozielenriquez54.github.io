@@ -1,5 +1,28 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-08 — Publicación Mi plan autorizada; ejecución externa pendiente
+- [U] Autorizados commit exclusivo de nueve archivos, push normal y despliegue manual solo en twogramms-preprod-test, rama pilot/isolated-activation; Auto-Deploy Off y node server/isolated-pilot.cjs --nutrition-pilot.
+- [C] Comprobados rama, HEAD 61f54057f8ee3e15610ddf6dd8e3574f7bea58e2, objeto commit local e índice vacío. Recuperación en Render para ese SHA no comprobada; confirmación antigua de 6b8687f no la sustituye.
+- [C] Esta sesión mantiene .git solo lectura, red restringida y aprobación never; navegador rechazado previamente. No se repitieron accesos rechazados. No se creó commit ni se ejecutaron push o despliegue.
+- [C] Preparado ejecutor PowerShell dentro de MI_PLAN_FIX_20261208.md; sintaxis comprobada sin ejecutarlo. Exige confirmación manual de Rollback/configuración Render, valida nueve rutas exactas, rama/base e índice; verifica commit y push normal. Detiene ante discrepancias, sin reset ni force.
+- [C] Intento de actualizar documentación mediante Python falló porque no está disponible; actualización realizada mediante PowerShell. Sin repetir pruebas aprobadas, migraciones o escrituras de perfiles; sin cambios a SQL, permisos, producción, 3929 o base recuperada.
+- [H] Pendientes ejecución externa, SHA resultante, despliegue manual exacto y comprobación Live/módulos sin guardar perfiles. Lectura autenticada y aceptación cliente/coach siguen pendientes; no declarar piloto listo.
+
+## 2026-12-08 — Publicación de corrección Mi plan preparada; lectura remota pendiente
+- [U] Formulario vacío y Consultar estado ausente. Solicita lectura autenticada si hay acceso y preparar publicación, sin commit/push/despliegue ni repetir pruebas.
+- [C] Sin conector Supabase disponible. Variables PGPASSWORD, PILOT_PG_PASSWORD, DATABASE_URL, PILOT_DATABASE_URL y RENDER_API_KEY ausentes (solo presencia comprobada); navegador y red mantienen impedimentos registrados, no reintentados. No se realizó lectura autenticada ni escritura remota; formulario vacío no prueba ausencia en la base.
+- [C] HEAD 61f54057f8ee3e15610ddf6dd8e3574f7bea58e2, rama pilot/isolated-activation e índice vacío. Preparados deployment/MI_PLAN_FIX_20261208.md y mi-plan-fix-20261208.files.txt bajo pilot-backend, con nueve rutas exactas: tres JS funcionales, prueba específica consolidada, tres documentos de continuidad, propuesta y lista.
+- [C] Cinco bloques aprobados y helpers sintéticos copiados sin cambios a tests/mi-plan-session-save.test.cjs para no incluir los demás ensayos de los dos archivos originales sin seguimiento. node --check del nuevo archivo aprobado; cero pruebas reejecutadas, ningún cambio funcional adicional. Excluidos respaldos, secretos, SQL, previews y archivos ajenos.
+- [C] Referencia de reversión local de esta corrección: 61f54057f8ee3e15610ddf6dd8e3574f7bea58e2 con node server/isolated-pilot.cjs --nutrition-pilot; conserva datos/migraciones y recupera también defectos anteriores. Disponibilidad de ese SHA en Render aún no comprobada.
+- [H] Pendiente lectura autenticada del perfil (solo existencia/revisión) antes de reintentar guardado, autorización de publicación y aceptación real posterior. Preparación terminada sin bloquearse por ese acceso; no commit, push, despliegue ni cambios a producción/3929/base recuperada.
+
+## 2026-12-08 — Mi plan: borrador y guardado corregidos localmente
+- [U] Piloto desplegado pierde formulario al volver de otra ventana y mostró No se confirmó el guardado. Solicita diagnóstico exclusivo, sin nuevas escrituras antes de consultar persistencia, ni commit/push/despliegue.
+- [C] HEAD local 61f5405; sin modificaciones versionadas al iniciar. No se verificó SHA desplegado ni logs remotos. Código: SIGNED_IN/USER_UPDATED limpia composición incluso para el mismo actor; wrapper async convierte newId en Promise y serializa operationId como objeto vacío. Backend rechaza INVALID_OPERATION antes de autenticar/abrir transacción. Además la invalidación puede descartar respuestas pendientes.
+- [C] Corrección acotada en pilot-auth-ui.js, pilot-client-journey.js y pilot-profile-ui.js: conservar identidad y borrador durante suspensión/revalidación; limpiar en logout/cambio de actor/cliente; ignorar fallos de lecturas obsoletas; newId síncrono; conservar formulario ante resultado incierto y bloquear otro envío hasta consulta explícita de estado. No cambia reglas, SQL, permisos o servicios backend.
+- [C] Cinco pruebas específicas aprobadas (4 nuevas y 1 ampliada), sin suites generales ni escrituras reales. Regresión comprueba rechazo del operationId inválido antes de transacción, identidad, foco, borrador, resultado incierto y puente Auth. git diff --check acotado correcto.
+- [H] Pendiente respuesta a consulta manual de solo lectura Consultar estado para confirmar si el perfil remoto anterior existe; no se presume que no quedó guardado a partir del mensaje genérico. No se reintentó guardado remoto. No declarar desplegada esta corrección.
+
 ## 2026-12-07 — Commit local bloqueado por escritura del índice Git
 - [C] Verificadas 51 rutas únicas presentes, rama y base correctas, índice vacío y git diff --check acotado sin errores. git add --pathspec-from-file=pilot-backend/deployment/nutrition-release-20261207.files.txt falló: Unable to create .git/index.lock: Permission denied.
 - [C] Comprobación posterior confirma índice vacío y HEAD sin cambios en 6b8687f600d20ed9117d123feec90008a97058b5. Ningún commit creado; no se ejecutaron push, red, despliegue, migraciones ni pruebas aprobadas. No se cambiaron permisos ni se eludió la restricción.

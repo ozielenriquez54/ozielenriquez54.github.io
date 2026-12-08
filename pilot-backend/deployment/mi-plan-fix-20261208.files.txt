@@ -1,0 +1,9 @@
+nutrika/pilot-auth-ui.js
+nutrika/pilot-client-journey.js
+nutrika/pilot-profile-ui.js
+pilot-backend/tests/mi-plan-session-save.test.cjs
+ESTADO_ACTUAL.md
+DECISIONES.md
+HISTORIAL_TECNICO.md
+pilot-backend/deployment/MI_PLAN_FIX_20261208.md
+pilot-backend/deployment/mi-plan-fix-20261208.files.txt

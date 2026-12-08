@@ -12,7 +12,10 @@
   const same=(a,b)=>a&&b&&a.gymId===b.gymId&&a.clientId===b.clientId;
   function model(api,...args){
    const source=api.createModel(client,...args);models.push(source);
-   return Object.fromEntries(Object.entries(source).map(([k,fn])=>[k,k==='invalidate'?()=>fn():async(...a)=>{
+   return Object.fromEntries(Object.entries(source).map(([k,fn])=>[k,k==='invalidate'?()=>fn():k==='newId'?()=>{
+    if(!active||!current)throw Error('JOURNEY_INACTIVE');
+    return fn();
+   }:async(...a)=>{
     if(!active||!current)throw Error('JOURNEY_INACTIVE');
     if(a[0]?.gymId!==undefined&&!same(a[0],current))throw Error('JOURNEY_SCOPE_CHANGED');
     const ticket=epoch;
@@ -42,7 +45,8 @@
   }
   function resetViews(){for(const ui of uis)ui.clear();for(const m of models)m.invalidate();}
   function clear(){active=false;epoch++;targets.invalidate();current=null;actor=null;choices=[];resetViews();host.replaceChildren();}
-  function suspend(){active=false;epoch++;targets.invalidate();for(const m of models)m.invalidate();}
+  function suspend(){active=false;epoch++;profile.suspend?.();targets.invalidate();for(const m of models)m.invalidate();}
+  function sessionChanged(userId){if(!userId||actor!==userId)clear();else suspend();}
   function chrome(){
    host.replaceChildren();if(!active)return;
    if(!choices.length){host.append(node('p',tr('No hay un cliente y gimnasio autorizados para esta vista.','No authorized client and gym are available for this view.')));return;}
@@ -54,7 +58,7 @@
    label.append(select);host.append(label);
   }
   async function refresh(requested=null){
-   const ticket=++epoch;active=false;targets.invalidate();
+   const ticket=++epoch;active=false;profile.suspend?.();targets.invalidate();
    try{
     const before=await client.auth.getSession(),session=before.data?.session;
     if(before.error||!session?.user?.id)throw Error();
@@ -73,7 +77,7 @@
    }catch{if(ticket===epoch){clear();host.append(node('p',tr('No se pudo verificar el acceso. Vuelve a iniciar sesión o recarga.','Access could not be verified. Sign in again or reload.')));}}
   }
   shell.onLanguageChange(()=>{chrome();if(active){void home?.refresh();void diary?.refresh();void observer?.refresh();}});
-  return {clear,suspend,refresh,revalidate:()=>refresh()};
+  return {clear,suspend,sessionChanged,refresh,revalidate:()=>refresh()};
  }
  const api={mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotClientJourney=api;
 })(globalThis);

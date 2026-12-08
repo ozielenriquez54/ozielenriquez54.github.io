@@ -28,7 +28,7 @@
   ['1.9','Muy activo','Entrenamiento intenso casi diario de 60–90 minutos o más, a veces dos sesiones, junto con trabajo físico o movimiento cotidiano muy elevado.']
  ];
  function mount(container,{model,targets,role,document:doc=root.document,onApproved=()=>{},i18n=locale.i18n}){
-  let epoch=0,selected=null,visible=null;
+  let epoch=0,validationEpoch=0,selected=null,visible=null;
   let lang=i18n.getLang(),bindings=new Map(),attributes=new Map(),unitBindings=[],redrawLanguage=()=>{};
   const t=(s,v={})=>locale.t(s,v,lang);
   const text=(n,s,v={})=>{bindings.set(n,[s,v]);n.textContent=t(s,v);};
@@ -36,7 +36,8 @@
   const forget=n=>{bindings.delete(n);attributes.delete(n);for(const child of n.children??[])forget(child);};
   const node=(tag,value)=>{const n=doc.createElement(tag);if(value!==undefined){if(tag==='label'){const span=doc.createElement('span');text(span,value);n.append(span);}else if(tag==='style')n.textContent=value;else text(n,value);}return n;};
   const button=(text,fn)=>{const b=node('button',text);b.type='button';b.addEventListener('click',fn);return b;};
-  function clear(){epoch++;visible=null;bindings.clear();attributes.clear();unitBindings=[];redrawLanguage=()=>{};model.invalidate();targets.invalidate();container.replaceChildren();}
+  function clear(){epoch++;validationEpoch++;visible=null;bindings.clear();attributes.clear();unitBindings=[];redrawLanguage=()=>{};model.invalidate();targets.invalidate();container.replaceChildren();container.inert=false;}
+  function suspend(){validationEpoch++;container.inert=true;}
   function changeLanguage(){
    const metrics=unitBindings.map(b=>b.read());lang=i18n.getLang();
    for(const [n,[s,v]] of bindings)n.textContent=t(s,v);
@@ -176,11 +177,13 @@
     }
    }
    const feedback=node('p');feedback.setAttribute('role','status');
-   let saving=false;
+   let saving=false,uncertain=false;
+   for(const event of ['input','change'])form.addEventListener(event,()=>{if(visible)visible.dirty=true;});
    async function act(command,approved=false){
-    if(ticket!==epoch||saving)return;saving=true;detail.inert=true;
+    if(ticket!==epoch||saving||uncertain||container.inert)return;saving=true;detail.inert=true;
+    if(visible)visible.dirty=true;
     try{await model.save({...target,operationId:model.newId(),...command});if(ticket!==epoch)return;if(approved)onApproved();await refresh();}
-    catch{if(ticket===epoch){text(feedback,'No se confirmó el guardado. Vuelve a consultar el estado antes de intentarlo de nuevo.');detail.replaceChildren(feedback,button('Consultar estado',refresh));}}
+    catch{if(ticket===epoch){uncertain=true;save.disabled=true;text(feedback,'No se confirmó el guardado. Vuelve a consultar el estado antes de intentarlo de nuevo.');detail.append(button('Consultar estado',refresh));}}
     finally{saving=false;if(ticket===epoch)detail.inert=false;}
    }
    form.addEventListener('submit',event=>{
@@ -304,11 +307,11 @@
    for(const event of ['input','change'])form.addEventListener(event,()=>{invalidateReview();review.disabled=true;});
   }
   async function revalidate(){
-   const prior=visible,ticket=epoch;if(!prior)return;
-   try{const state=await model.read(prior.target);if(ticket!==epoch||visible!==prior)return;if(JSON.stringify(state)!==JSON.stringify(prior.state))await refresh();}
-   catch{if(ticket===epoch){clear();container.append(node('p','El acceso al perfil ya no pudo verificarse.'),button('Reintentar',refresh));}}
+   const prior=visible,ticket=epoch,validation=++validationEpoch;if(!prior)return refresh();
+   try{const state=await model.read(prior.target);if(ticket!==epoch||validation!==validationEpoch||visible!==prior)return;if(!prior.dirty&&JSON.stringify(state)!==JSON.stringify(prior.state))await refresh();else container.inert=false;}
+   catch{if(ticket===epoch&&validation===validationEpoch){clear();container.append(node('p','El acceso al perfil ya no pudo verificarse.'),button('Reintentar',refresh));}}
   }
-  return {clear,refresh,revalidate,changeLanguage};
+  return {clear,suspend,refresh,revalidate,changeLanguage};
  }
  const api={mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotProfileUI=api;
 })(typeof globalThis==='object'?globalThis:this);

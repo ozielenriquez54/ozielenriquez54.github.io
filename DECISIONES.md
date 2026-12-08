@@ -1,5 +1,28 @@
 # Decisiones — Twogramms
 
+## 2026-12-08 — Publicación Mi plan autorizada; ejecución externa pendiente
+- [U] Autorizados commit exclusivo de nueve archivos, push normal y despliegue manual solo en twogramms-preprod-test, rama pilot/isolated-activation; Auto-Deploy Off y node server/isolated-pilot.cjs --nutrition-pilot.
+- [C] Comprobados rama, HEAD 61f54057f8ee3e15610ddf6dd8e3574f7bea58e2, objeto commit local e índice vacío. Recuperación en Render para ese SHA no comprobada; confirmación antigua de 6b8687f no la sustituye.
+- [C] Esta sesión mantiene .git solo lectura, red restringida y aprobación never; navegador rechazado previamente. No se repitieron accesos rechazados. No se creó commit ni se ejecutaron push o despliegue.
+- [C] Preparado ejecutor PowerShell dentro de MI_PLAN_FIX_20261208.md; sintaxis comprobada sin ejecutarlo. Exige confirmación manual de Rollback/configuración Render, valida nueve rutas exactas, rama/base e índice; verifica commit y push normal. Detiene ante discrepancias, sin reset ni force.
+- [C] Intento de actualizar documentación mediante Python falló porque no está disponible; actualización realizada mediante PowerShell. Sin repetir pruebas aprobadas, migraciones o escrituras de perfiles; sin cambios a SQL, permisos, producción, 3929 o base recuperada.
+- [H] Pendientes ejecución externa, SHA resultante, despliegue manual exacto y comprobación Live/módulos sin guardar perfiles. Lectura autenticada y aceptación cliente/coach siguen pendientes; no declarar piloto listo.
+
+## 2026-12-08 — Publicación de corrección Mi plan preparada; lectura remota pendiente
+- [U] Formulario vacío y Consultar estado ausente. Solicita lectura autenticada si hay acceso y preparar publicación, sin commit/push/despliegue ni repetir pruebas.
+- [C] Sin conector Supabase disponible. Variables PGPASSWORD, PILOT_PG_PASSWORD, DATABASE_URL, PILOT_DATABASE_URL y RENDER_API_KEY ausentes (solo presencia comprobada); navegador y red mantienen impedimentos registrados, no reintentados. No se realizó lectura autenticada ni escritura remota; formulario vacío no prueba ausencia en la base.
+- [C] HEAD 61f54057f8ee3e15610ddf6dd8e3574f7bea58e2, rama pilot/isolated-activation e índice vacío. Preparados deployment/MI_PLAN_FIX_20261208.md y mi-plan-fix-20261208.files.txt bajo pilot-backend, con nueve rutas exactas: tres JS funcionales, prueba específica consolidada, tres documentos de continuidad, propuesta y lista.
+- [C] Cinco bloques aprobados y helpers sintéticos copiados sin cambios a tests/mi-plan-session-save.test.cjs para no incluir los demás ensayos de los dos archivos originales sin seguimiento. node --check del nuevo archivo aprobado; cero pruebas reejecutadas, ningún cambio funcional adicional. Excluidos respaldos, secretos, SQL, previews y archivos ajenos.
+- [C] Referencia de reversión local de esta corrección: 61f54057f8ee3e15610ddf6dd8e3574f7bea58e2 con node server/isolated-pilot.cjs --nutrition-pilot; conserva datos/migraciones y recupera también defectos anteriores. Disponibilidad de ese SHA en Render aún no comprobada.
+- [H] Pendiente lectura autenticada del perfil (solo existencia/revisión) antes de reintentar guardado, autorización de publicación y aceptación real posterior. Preparación terminada sin bloquearse por ese acceso; no commit, push, despliegue ni cambios a producción/3929/base recuperada.
+
+## 2026-12-08 — Separar revalidación del borrado de Mi plan
+- [C] Revalidar el mismo actor/scope suspende interacción y conserva borrador en DOM/memoria; logout, cambio de usuario/cliente y rechazo vigente de acceso limpian la vista. No persistir borradores en almacenamiento del navegador ni documentos.
+- [C] Conservar contrato síncrono newId al componer modelos; no adaptar backend, reglas, validaciones ni permisos al identificador erróneo. La prueba reproduce operationId vacío y rechazo previo a escritura.
+- [C] Resultado incierto no habilita reenvío automático: conservar borrador y exigir consulta explícita de estado; las lecturas caducadas por revalidación no limpian una vista posterior. Una diferencia del estado remoto no sobrescribe automáticamente un borrador editado; control de revisión existente permanece.
+- [U] No nuevas escrituras remotas antes de confirmar persistencia anterior. Solicitada consulta manual Consultar estado, compartiendo solo presencia/revisión, sin valores personales. Corrección solo local, sin commit/push/despliegue.
+- [H] Los problemas comparten revalidación/composición y un guardado puede descartarse visualmente al invalidarse; el defecto independiente de newId también explica rechazo del guardado. Causa exacta del intento remoto y persistencia pendientes de lectura, no inferidas del texto genérico.
+
 ## 2026-12-07 — Commit local bloqueado por escritura del índice Git
 - [C] Verificadas 51 rutas únicas presentes, rama y base correctas, índice vacío y git diff --check acotado sin errores. git add --pathspec-from-file=pilot-backend/deployment/nutrition-release-20261207.files.txt falló: Unable to create .git/index.lock: Permission denied.
 - [C] Comprobación posterior confirma índice vacío y HEAD sin cambios en 6b8687f600d20ed9117d123feec90008a97058b5. Ningún commit creado; no se ejecutaron push, red, despliegue, migraciones ni pruebas aprobadas. No se cambiaron permisos ni se eludió la restricción.
