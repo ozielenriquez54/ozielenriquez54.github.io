@@ -45,7 +45,7 @@ p{margin:.35em 0}a{color:var(--tg-blue)}
 /* navegación */
 .tg-tabs{display:none}
 body:has(#pilot-access:not([hidden])) .tg-tabs-bottom{display:grid}
-.tg-tabs-bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;grid-template-columns:repeat(4,1fr);height:calc(var(--tg-nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--tg-line)}
+.tg-tabs-bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;grid-template-columns:repeat(5,1fr);height:calc(var(--tg-nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--tg-line)}
 .tg-tab{appearance:none;border:0;background:none;margin:0;padding:6px 4px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--tg-muted);font:inherit;font-size:.72rem;font-weight:600;cursor:pointer;border-radius:12px}
 .tg-tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tg-tab[aria-current=page]{color:var(--tg-blue)}
@@ -286,17 +286,18 @@ const TAB_ICONS={
   plan:'<path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M8 11h8M8 15h5"/>'
 };
 function clientTabs(kind){
-  const tabs=[['today','nav.today','Hoy'],['food','nav.food','Alimentación'],['progress','nav.progress','Progreso'],['plan','nav.plan','Mi plan']];
-  return `<nav class="tg-tabs tg-tabs-${kind}" aria-label="Secciones">${tabs.map(([id,key,label])=>`<button type="button" class="tg-tab" data-tab="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[id]}</svg><span data-i18n="${key}">${label}</span></button>`).join('')}</nav>`;
+  const tabs=[['plan','nav.plan','Mi plan'],['foods','nav.foods','Mis alimentos'],['menu','nav.menu','Mi menú'],['food','nav.food','Diario'],['progress','nav.progress','Progreso']];
+  return `<nav class="tg-tabs tg-tabs-${kind}" aria-label="Secciones">${tabs.map(([id,key,label])=>`<button type="button" class="tg-tab" data-tab="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[id]??TAB_ICONS.food}</svg><span data-i18n="${key}">${label}</span></button>`).join('')}</nav>`;
 }
 function clientAccess(preview){
   // Orden pensado para el cliente: Hoy (lo que debe hacer) → Alimentación →
   // Progreso → Mi plan. Los contenedores de los módulos existentes conservan su id.
   return `<section id="pilot-access"${preview?'':' hidden'} aria-label="Tu seguimiento">
-  <div data-panel="today"><div id="home-today-root"></div></div>
-  <div data-panel="food" hidden><div id="home-food-root"></div><div id="diary-root" class="tg-diary"></div></div>
-  <div data-panel="progress" hidden><div id="home-progress-root"></div></div>
-  <div data-panel="plan" hidden><div id="home-plan-root"></div><section class="tg-card tg-module"><h2 data-i18n="plan.detail">Detalle y vigencia</h2><div id="macros-root"></div></section></div>
+  <div data-panel="foods" hidden><section id="foods-root" class="tg-card"><h1 data-i18n="nav.foods">Mis alimentos</h1><p data-i18n="foods.loading">Verificando catálogo y acceso…</p></section></div>
+  <div data-panel="menu" hidden><section class="tg-card"><h1 data-i18n="nav.menu">Mi menú</h1><p data-i18n="menu.pending">Pendiente: el generador de menús todavía no está conectado. Puedes registrar tus alimentos libremente en Diario.</p></section></div>
+  <div data-panel="food" hidden><h2 class="tg-eyebrow" data-i18n="visual.food">Alimentación</h2><div id="home-food-root"></div><div id="diary-root" class="tg-diary"></div></div>
+  <div data-panel="progress" hidden><h2 class="tg-eyebrow" data-i18n="nav.today">Hoy</h2><div id="home-today-root"></div><div id="home-progress-root"></div></div>
+  <div data-panel="plan"><div id="home-plan-root"></div><section class="tg-card tg-module"><h2 data-i18n="plan.detail">Detalle y vigencia</h2><div id="macros-root"></div></section></div>
   <dialog id="log-dialog" class="tg-sheet" aria-labelledby="log-title"><div class="tg-sheet-head"><h2 id="log-title" data-i18n="log.title">Peso y hábitos</h2><button id="log-close" type="button" class="tg-btn-ghost tg-btn-sm" data-i18n="log.close">Cerrar</button></div><div id="tracking-root"></div></dialog>
   <dialog id="food-dialog" class="tg-sheet tg-food-sheet" aria-labelledby="food-title"><div id="food-sheet-root"></div></dialog>
   </section>`;
@@ -328,9 +329,9 @@ function clientPage(config){
 // Vista previa LOCAL con datos sintéticos (sin SDK, red ni credenciales): solo
 // se registra con PILOT_LOCAL_PREVIEW=1, fuera de readOnly y sin origen público.
 function clientHomePreviewPage(){
-  return `${clientHead('Twogramms — Vista previa')}<body data-role="CLIENT">
+  return `${clientHead('Twogramms — Vista previa')}<body data-role="CLIENT" data-preview-reference="true">
   ${clientBar('Vista previa','shell.preview',{logout:false})}
-  <main class="tg-main"><p class="tg-preview" role="note">VISTA PREVIA LOCAL · DATOS SINTÉTICOS. Sin sesión, red ni base de datos: nada se guarda en el servidor y todo se pierde al recargar.</p><p id="lang-note" class="tg-note" hidden></p>
+  <main class="tg-main"><p class="tg-preview" role="note" data-i18n="visual.reference">Referencia visual del 12 de noviembre · componentes actuales. DATOS SINTÉTICOS: sin sesión ni servicios; se descartan al recargar.</p><p id="lang-note" class="tg-note" hidden></p>
   ${clientAccess(true)}
   </main>${clientTabs('bottom')}<script src="/pilot-client-i18n.js" defer></script><script src="/pilot-tracking-domain.js" defer></script><script src="/pilot-tracking-ui.js" defer></script><script src="/manual-macros-domain.js" defer></script><script src="/pilot-macros-ui.js" defer></script><script src="/pilot-diary-ui.js" defer></script><script src="/pilot-client-home-ui.js" defer></script><script src="/pilot-client-shell.js" defer></script><script src="/pilot-client-home-demo.js" defer></script></body></html>`;
 }
@@ -370,22 +371,66 @@ function page(kind,config){
   <section id="pilot-access" hidden><div id="macros-root"></div><div id="diary-root"></div><div id="tracking-root"></div><div id="coach-history-root"></div>${provisioningRoot}</section>
   <nav aria-label="Vistas del piloto"><a href="/index.html">Cliente</a><a href="/coach.html">Coach</a></nav></main><script src="/vendor/supabase.js" defer></script><script src="/pilot-auth.js" defer></script><script src="/manual-macros-domain.js" defer></script><script src="/pilot-macros-service.js" defer></script><script src="/pilot-macros-ui.js" defer></script><script src="/pilot-diary-service.js" defer></script><script src="/pilot-diary-ui.js" defer></script>${trackingScripts}${provisioningScripts}<script src="/pilot-auth-ui.js" defer></script></body></html>`;
 }
-function createPilotServer({env=process.env,manualMacrosService,diaryService=null,manualMacrosWriteEnabled=false,trackingService=null,readOnly=false,localAdmin=false,adminProvisioningService=null}={}){
-  if(readOnly&&(diaryService||manualMacrosWriteEnabled||trackingService))throw new Error('READ_ONLY_REQUIRED');
+function createPilotServer({journeyServices=null,profileService=null,env=process.env,manualMacrosService,diaryService=null,manualMacrosWriteEnabled=false,trackingService=null,readOnly=false,localAdmin=false,adminProvisioningService=null}={}){
+  if(readOnly&&(journeyServices||profileService||diaryService||manualMacrosWriteEnabled||trackingService))throw new Error('READ_ONLY_REQUIRED');
+  if(journeyServices&&(!profileService||!diaryService||!trackingService||!journeyServices.inventory||!journeyServices.reviews||typeof journeyServices.verifySession!=='function'))throw new Error('JOURNEY_DEPENDENCIES_REQUIRED');
   const config=loadPilotConfig(env); // Fail before opening any listener.
   if(localAdmin&&(readOnly||config.publicOrigin))throw new Error('LOCAL_ADMIN_ONLY');
   // El alta administrativa es ortogonal a readOnly a propósito (requisito: las
   // funciones clínicas -diario/macros/tracking- siguen cerradas en el piloto
   // de solo lectura, pero esta alta sí debe poder habilitarse ahí).
-  const pageConfig={...config,trackingAvailable:Boolean(trackingService)&&!readOnly,adminProvisioningAvailable:Boolean(adminProvisioningService)};
+  const pageConfig={...config,profileAvailable:Boolean(profileService),trackingAvailable:Boolean(trackingService)&&!readOnly,adminProvisioningAvailable:Boolean(adminProvisioningService)};
+  const handleProfile=require('./client-profile-http.cjs').handleProfile;
   const handleTracking=trackingService?require('./pilot-tracking-http.cjs').handleTracking:null;
   const macros=manualMacrosService??createManualMacrosInfrastructure({env});
   const routes=new Map([
     ['/index.html',['text/html; charset=utf-8',Buffer.from(page('Cliente',pageConfig))]],
     ['/coach.html',['text/html; charset=utf-8',Buffer.from(page('Coach',pageConfig))]],
     ['/assets/logo.jpg',['image/jpeg',fs.readFileSync(path.join(PUBLIC_ROOT,'assets/logo.jpg'))]],
-    ['/pilot-config.json',['application/json; charset=utf-8',Buffer.from(JSON.stringify({mode:'pilot',phase:2,projectRef:config.projectRef,supabaseUrl:config.supabaseUrl,publicKey:config.publicKey,publicOrigin:config.publicOrigin,diaryAvailable:Boolean(diaryService),trackingAvailable:Boolean(trackingService)&&!readOnly,macrosWritable:manualMacrosWriteEnabled,adminProvisioningAvailable:Boolean(adminProvisioningService)}))]]
+    ['/pilot-config.json',['application/json; charset=utf-8',Buffer.from(JSON.stringify({mode:'pilot',phase:2,profileAvailable:Boolean(profileService),projectRef:config.projectRef,supabaseUrl:config.supabaseUrl,publicKey:config.publicKey,publicOrigin:config.publicOrigin,diaryAvailable:Boolean(diaryService),trackingAvailable:Boolean(trackingService)&&!readOnly,macrosWritable:manualMacrosWriteEnabled,adminProvisioningAvailable:Boolean(adminProvisioningService)}))]]
   ]);
+  if(journeyServices){
+    const [configType,configBytes]=routes.get('/pilot-config.json');
+    routes.set('/pilot-config.json',[configType,Buffer.from(JSON.stringify({...JSON.parse(configBytes),journeyAvailable:true}))]);
+    for(const route of ['/index.html','/coach.html']){
+      const [type,bytes]=routes.get(route);let html=bytes.toString();
+      if(route==='/coach.html'){
+        html=html.replace(/<h1>TWOGRAMMS — MODO PILOTO<\/h1><h2>Vista Coach<\/h2><p>Objetivos manuales[\s\S]*?<\/strong><\/p>/,'<h1 data-i18n="access.coach">Panel del coach</h1>');
+        html=html.replace('<a href="/index.html">Cliente</a>','<a href="/index.html" data-i18n="access.client">Cliente</a>');
+        html=html.replace('</head>',`<style>${CLIENT_CSS}</style></head>`);
+        html=html.replace('<main',clientBar('Piloto','shell.pilot',{logout:false})+'<main');
+        html=html.replace(/<section id="pilot-access" hidden>[\s\S]*?<\/section>/,clientAccess(false).replace('\n  </section>',`${adminProvisioningService?'<div id="admin-provisioning-root"></div>':''}\n  </section>`));
+        html=html.replace('</body>',clientTabs('bottom')+'<script src="/pilot-client-i18n.js" defer></script><script src="/pilot-client-shell.js" defer></script></body>');
+      }
+      html=html.replace('id="foods-root"','id="inventory-root"').replace(/<div data-panel="menu" hidden>[\s\S]*?<\/div>/,'<div data-panel="menu" hidden><section id="menu-root" class="tg-card"></section></div>');
+      html=html.replace('<div id="home-plan-root"></div>','<div id="home-plan-root"></div><section id="review-root" class="tg-card"></section>');
+      html=html.replace(/(<section id="pilot-access"[^>]*>)/,'$1<div id="journey-target-root"></div>');
+      routes.set(route,[type,Buffer.from(html)]);
+    }
+    for(const name of ['pilot-inventory','pilot-menu','pilot-reviews','pilot-coach-observer','pilot-client-journey','pilot-access-locale']){
+      routes.set('/'+name+'.js',['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,name+'.js'))]);
+    }
+  }
+  if(profileService){
+    for(const name of ['pilot-profile-service.js','pilot-profile-locale.js','pilot-profile-ui.js'])routes.set('/'+name,['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,name))]);
+    for(const route of ['/index.html','/coach.html']){
+      const [type,bytes]=routes.get(route);
+      let html=bytes.toString();
+      const root='<section id="profile-root" class="tg-card tg-module" style="display:grid;gap:12px"></section>';
+      html=html.includes('<div id="home-plan-root"></div>')?html.replace('<div id="home-plan-root"></div>','<div id="home-plan-root"></div>'+root):html.replace('<div id="macros-root"></div>',root+'<div id="macros-root"></div>');
+      const language=html.includes('src="/pilot-client-i18n.js"')?'':'<script src="/pilot-client-i18n.js" defer></script>';
+      html=html.replace('<script src="/pilot-auth-ui.js"',language+'<script src="/pilot-profile-service.js" defer></script><script src="/pilot-profile-locale.js" defer></script><script src="/pilot-profile-ui.js" defer></script><script src="/pilot-auth-ui.js"');
+      routes.set(route,[type,Buffer.from(html)]);
+    }
+  }
+  if(journeyServices)for(const route of ['/index.html','/coach.html']){
+    const [type,bytes]=routes.get(route);let html=bytes.toString();
+    // Dependencies precede Auth bootstrap on both role pages.
+    html=html.replace(/<script src="\/pilot-client-(i18n|shell)\.js" defer><\/script>/g,'');
+    html=html.replace('<script src="/vendor/supabase.js"','<script src="/pilot-client-i18n.js" defer></script><script src="/pilot-client-shell.js" defer></script><script src="/pilot-access-locale.js" defer></script><script src="/vendor/supabase.js"');
+    html=html.replace('<script src="/pilot-auth-ui.js"',['pilot-inventory','pilot-menu','pilot-reviews','pilot-coach-observer','pilot-client-journey'].map(n=>`<script src="/${n}.js" defer></script>`).join('')+'<script src="/pilot-auth-ui.js"');
+    routes.set(route,[type,Buffer.from(html)]);
+  }
   routes.set('/',routes.get('/index.html'));
   if(readOnly){
     const [type,data]=routes.get('/pilot-config.json');
@@ -413,8 +458,10 @@ function createPilotServer({env=process.env,manualMacrosService,diaryService=nul
   routes.set('/auth/callback.html',routes.get('/index.html'));
   for(const name of ['pilot-auth.js','pilot-auth-ui.js',...(localAdmin?['pilot-admin.js','pilot-admin-ui.js']:[]),'pilot-macros.js','pilot-macros-service.js','pilot-macros-ui.js','pilot-macros-demo.js'])routes.set('/'+name,['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,name))]);
   routes.set('/vendor/supabase.js',['text/javascript; charset=utf-8',fs.readFileSync(path.join(__dirname,'../node_modules/@supabase/supabase-js/dist/umd/supabase.js'))]);
+  if(journeyServices)for(const route of [...routes.keys()])if(route.startsWith('/preview/')||['/pilot-client-home-demo.js','/pilot-macros-demo.js'].includes(route))routes.delete(route);
   const csp=buildCsp(config.supabaseUrl);
   const previewCsp=buildCsp(config.supabaseUrl).replace(`connect-src 'self' ${config.supabaseUrl}`,"connect-src 'none'");
+  const handleMenu=journeyServices?(journeyServices.weeklyStore?require('./weekly-menu-http.cjs').weeklyMenuHandler({inventoryService:journeyServices.inventory,profileService,verifySession:journeyServices.verifySession,store:journeyServices.weeklyStore}):require('./menu-http.cjs').menuHandler({inventoryService:journeyServices.inventory,profileService,verifySession:journeyServices.verifySession})):null;
   const server=http.createServer(async(req,res)=>{
     res.setHeader('Content-Security-Policy',csp);
     res.setHeader('Cache-Control','no-store');
@@ -427,6 +474,13 @@ function createPilotServer({env=process.env,manualMacrosService,diaryService=nul
     if(!allowedHosts.includes(req.headers.host)){
       res.writeHead(403);res.end('PILOT_HOST_REJECTED');return;
     }
+    if(journeyServices){
+      const pathname=req.url.split('?',1)[0],origin=config.publicOrigin??'http://'+req.headers.host;
+      if(['/api/inventory','/api/inventory/personal-foods'].includes(pathname)){await require('./inventory-http.cjs').handleInventory(req,res,journeyServices.inventory,origin);return;}
+      if(pathname==='/api/nutrition-reviews'){await require('./nutrition-review-http.cjs').handleReviews(req,res,journeyServices.reviews,origin);return;}
+      if(pathname==='/api/menu'){await handleMenu(req,res,origin);return;}
+    }
+    if(await handleProfile(req,res,profileService,config.publicOrigin))return;
     if(await handleManualMacros(req,res,macros,config.publicOrigin))return;
     if(await handleDiary(req,res,diaryService,config.publicOrigin))return;
     if(handleTracking&&await handleTracking(req,res,trackingService,config.publicOrigin??'http://'+req.headers.host))return;
@@ -465,4 +519,5 @@ if(require.main===module){
     app.start();
   }catch{console.error('FAIL PILOT_CONFIGURATION_OR_RESOURCES');process.exitCode=1;}
 }
-module.exports={createPilotServer};
+// Shared presentation for the isolated local preview; no Auth or data logic.
+module.exports={createPilotServer,presentation:{clientHead,clientBar,clientAccess,clientTabs}};

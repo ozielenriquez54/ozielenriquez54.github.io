@@ -36,7 +36,16 @@
     return {t:k=>k,locale:()=>'es-MX'};
   }
 
-  function mount(container,{model,macros=null,panel=null,i18n=null,document:doc=root.document,newId=()=>root.crypto.randomUUID(),onChanged=null}){
+  function targetForRecord(profile,day,date,today){
+    if(!profile)return null;
+    if(day?.revision>0){
+      const binding=profile.recordTargets?.find(b=>b.kind==='INTAKE_DAY'&&b.date===date&&b.revision===day.revision&&b.recordId===day.recordId);
+      return binding?.targetId?profile.targetHistory?.find(v=>v.targetId===binding.targetId)??null:null;
+    }
+    // No retrospective inference for unlinked or empty historical days.
+    return date===today?profile.current??null:null;
+  }
+  function mount(container,{model,macros=null,profiles=null,panel=null,i18n=null,document:doc=root.document,newId=()=>root.crypto.randomUUID(),onChanged=null,today=()=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}){
     // Aviso opcional tras un guardado confirmado por el servidor (pantalla de inicio del cliente).
     const changed=(target,date)=>{if(typeof onChanged==='function')onChanged(target,date);};
     const lang=()=>i18n??localI18n();
@@ -50,8 +59,9 @@
     const panelRoot=()=>{if(panel)return panel.root;if(!inline){inline=node('section',undefined,'tg-card tg-food-panel');container.append(inline);}return inline;};
     const openPanel=()=>{if(panel)panel.open();};
     function closePanel(){(panel?panel.root:inline)?.replaceChildren();if(panel)panel.close();}
-    function suspend(){epoch++;state=null;container.inert=true;}
-    function clear(){suspend();displayed=null;closePanel();inline=null;container.replaceChildren();}
+    const foodsRoot=doc.getElementById?.('foods-root');
+    function suspend(){epoch++;state=null;container.inert=true;if(foodsRoot)foodsRoot.inert=true;}
+    function clear(){suspend();displayed=null;closePanel();inline=null;container.replaceChildren();foodsRoot?.replaceChildren();}
 
     // ---------- piezas ----------
     function amountText(entry){return entry.foodSnapshot?.amountKind==='UNWEIGHED'||entry.quantity===null||entry.quantity===undefined?t('diary.unweighed'):fmt(entry.quantity,2)+' '+unitLabel(entry.unit);}
@@ -87,7 +97,7 @@
         grid.append(m);
       }
       c.append(grid);
-      if(!goal)c.append(node('p',t('diary.noGoal'),'tg-pending'));
+      if(!goal&&!profiles)c.append(node('p',t('diary.noGoal'),'tg-pending'));
       return c;
     }
     function entryRow(entry,editable){
@@ -116,11 +126,12 @@
       }else clear();
       const ticket=epoch;
       try{
-        const [day,foods,goalRead]=await Promise.all([model.read(target,date),model.foods(target),macros?(validate?macros.read(target):macros.read(target).catch(()=>null)):Promise.resolve(null)]);
+        const [day,foods,goalRead]=await Promise.all([model.read(target,date),model.foods(target),profiles?profiles.read(target):macros?(validate?macros.read(target):macros.read(target).catch(()=>null)):Promise.resolve(null)]);
         if(ticket!==epoch)return;
         if(validate&&!await validate())throw new Error('DIARY_UNAVAILABLE');
         if(ticket!==epoch)return;
-        state={target,date,day,foods,goal:goalRead?.macros??null,ticket};
+        const version=profiles?targetForRecord(goalRead,day,date,today()):goalRead;
+        state={target,date,day,foods,goal:version?.macros??null,ticket};
         const editable=day.status!=='COMPLETE';
         const top=node('div',undefined,'tg-food-top'),nav=node('div',undefined,'tg-datenav');
         const picker=node('input');picker.type='date';picker.value=date;picker.setAttribute('aria-label',t('diary.date'));picker.addEventListener('change',()=>{if(picker.value)show(target,picker.value);});
@@ -129,6 +140,11 @@
         nav.append(prev,picker,next);
         top.append(node('h1',t('food.heading')),nav,node('span',editable?t('diary.open'):t('diary.closed'),'tg-chip '+(editable?'is-muted':'is-info')));
         const summaryEl=summary(day.totals,state.goal);
+        if(profiles){
+          const en=lang().getLang?.()==='en';
+          const label=version?(en?'Goal version ':'Objetivo versión ')+version.revision+' · '+(version.origin==='CLIENT_CALCULATOR'?(en?'Initial calculator':'Calculadora inicial'):(en?'Coach':'Coach'))+(version.effectiveFrom?' · '+(en?'Effective from ':'Vigente desde ')+version.effectiveFrom:''):(en?'No linked goal for this date. Current goals are not applied retrospectively.':'Sin objetivo vinculado para esta fecha. No se aplican los objetivos actuales al historial.');
+          summaryEl.append(node('p',label,'tg-muted'));
+        }
         const {groups,other}=groupByMeal(day.entries);
         const meals=node('div',undefined,'tg-meals');
         for(const meal of MEALS)meals.append(mealCard(meal,groups.get(meal.type),editable));
@@ -136,6 +152,14 @@
         const closing=closeCard(day);
         closePanel();inline=null;
         container.replaceChildren(top,summaryEl,meals,closing);
+        if(foodsRoot){
+          const search=node('input'),list=node('div');search.type='search';search.placeholder=t('diary.search');search.setAttribute('aria-label',t('diary.search'));
+          const draw=()=>{list.replaceChildren();for(const food of foods.filter(f=>f.displayName.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())).slice(0,RESULTS_LIMIT)){
+            const row=node('p');row.append(node('strong',food.displayName),node('span',' · '+perReference(food)));list.append(row);
+          }};
+          search.value='';search.addEventListener('input',draw);draw();
+          foodsRoot.replaceChildren(node('h1',t('nav.foods')),search,list,personalFoodForm(state,()=>MEALS[0]).details);foodsRoot.inert=false;
+        }
         displayed={target:{gymId:target.gymId,clientId:target.clientId},date};container.inert=false;
       }catch{if(ticket===epoch){clear();container.append(node('p',t('diary.accessError'),'tg-error'));if(validate)throw new Error('DIARY_UNAVAILABLE');}}
     }
@@ -297,5 +321,5 @@
     async function refresh(){if(state)await show(state.target,state.date);}
     return {show,clear,refresh,suspend};
   }
-  const api={mount,MEALS,groupByMeal,subtotal};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotDiaryUI=api;
+  const api={mount,MEALS,groupByMeal,subtotal,targetForRecord};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotDiaryUI=api;
 })(typeof globalThis==='object'?globalThis:this);

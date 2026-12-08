@@ -4,11 +4,17 @@
   // Mi plan), hoja de registro de peso/hábitos e idioma. No toca autenticación,
   // datos ni red: solo muestra/oculta contenedores que ya llenan los módulos.
   const doc=root.document;
-  const TABS=['today','food','progress','plan'];
+  const TABS=['plan','foods','menu','food','progress'];
   const i18n=root.PilotClientI18n;
   const listeners=[];
   const $=id=>doc.getElementById(id);
-  const storage={get(){try{return root.sessionStorage.getItem('twogramms-tab');}catch{return null;}},set(v){try{root.sessionStorage.setItem('twogramms-tab',v);}catch{}}};
+  const reference=doc.body?.dataset.previewReference==='true';
+  const tabKey=reference?'twogramms-reference-tab':'twogramms-tab';
+  if(i18n?.STRINGS){
+    Object.assign(i18n.STRINGS.es,{'visual.reference':'Referencia visual del 12 de noviembre · componentes actuales. DATOS SINTÉTICOS: sin sesión ni servicios; se descartan al recargar.','visual.connected':'Abrir recorrido conectado local','visual.compare':'Comparar con referencia visual','visual.food':'Alimentación'});
+    Object.assign(i18n.STRINGS.en,{'visual.reference':'November 12 visual reference · current components. SYNTHETIC DATA: no session or services; discarded on reload.','visual.connected':'Open local connected journey','visual.compare':'Compare with visual reference','visual.food':'Nutrition'});
+  }
+  const storage={get(){try{return root.sessionStorage.getItem(tabKey);}catch{return null;}},set(v){try{root.sessionStorage.setItem(tabKey,v);}catch{}}};
 
   function applyLanguage(){
     if(!i18n)return;
@@ -18,7 +24,8 @@
     const note=$('lang-note');if(note){const text=i18n.t('shell.partial');note.textContent=text;note.hidden=!text;}
   }
   function showTab(tab,{scroll=true}={}){
-    if(!TABS.includes(tab))tab='today';
+    if(tab==='today')tab='progress';
+    if(!TABS.includes(tab))tab='plan';
     for(const panel of doc.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==tab;
     for(const b of doc.querySelectorAll('[data-tab]')){if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
     storage.set(tab);
@@ -48,7 +55,7 @@
   function init(){
     applyLanguage();
     for(const b of doc.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>showTab(b.dataset.tab));
-    showTab(storage.get()??'today',{scroll:false});
+    showTab(storage.get()??(reference?'progress':'plan'),{scroll:false});
     $('log-close')?.addEventListener('click',closeLog);
     dialog()?.addEventListener('click',e=>{if(e.target===dialog())closeLog();}); // toque fuera de la hoja
     foodDialog()?.addEventListener('click',e=>{if(e.target===foodDialog())closeFood();});

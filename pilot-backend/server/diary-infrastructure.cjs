@@ -7,7 +7,8 @@ const {createPilotDiary}=require('../../nutrika/application/pilot-diary.cjs');
 const {createPersonalFoodService}=require('./personal-food-service.cjs');
 const {createTrackingService}=require('./pilot-tracking-service.cjs');
 const {randomUUID}=require('node:crypto');
-function createDiaryInfrastructure({activate=false,env=process.env,approvals=null,fetchImpl=globalThis.fetch,Pool=require('pg').Pool}={}){
+function createDiaryInfrastructure({activate=false,nutritionProfiles=false,clientJourney=false,weeklyMenus=false,env=process.env,approvals=null,fetchImpl=globalThis.fetch,Pool=require('pg').Pool}={}){
+  if(weeklyMenus&&!clientJourney)throw Error('WEEKLY_JOURNEY_REQUIRED');
   // No environment switch and no production launcher calls this active factory.
   if(!activate)return {read:async()=>{throw new Error('DIARY_DISABLED');},save:async()=>{throw new Error('DIARY_DISABLED');},foods:()=>[],close:async()=>{}};
   const config=loadPilotConfig(env),packageData=approvals===null?loadCatalogApprovalPackage():null;
@@ -27,6 +28,12 @@ function createDiaryInfrastructure({activate=false,env=process.env,approvals=nul
   const transaction=pgDiaryTransaction(pool),personalFoods=createPersonalFoodService({transaction,verifySession,catalog,newId:randomUUID,now:()=>new Date().toISOString()});
   const diary=createPilotDiary({store,resolveFood:catalog.resolve,personalFoods,listSharedFoods:catalog.list,newId:randomUUID,now:()=>new Date().toISOString()});
   const trackingService=createTrackingService({transaction,verifySession,diary,newId:randomUUID,now:()=>new Date().toISOString()});
-  return {...diary,trackingService,close:()=>pool.end()};
+  const profileService=nutritionProfiles||clientJourney?require('./client-profile-service.cjs').createProfileService({transaction,verifySession}):null;
+  const journeyServices=clientJourney?{
+    inventory:require('./inventory-service.cjs').createInventoryService({transaction,verifySession,catalog,personalFoods}),
+    reviews:require('./nutrition-review-service.cjs').createReviewService({transaction,verifySession}),verifySession,
+    weeklyStore:weeklyMenus?require('./weekly-menu-store.cjs').createWeeklyMenuStore({transaction,verifySession}):null
+  }:null;
+  return {...diary,trackingService,profileService,journeyServices,close:()=>pool.end()};
 }
 module.exports={createDiaryInfrastructure};

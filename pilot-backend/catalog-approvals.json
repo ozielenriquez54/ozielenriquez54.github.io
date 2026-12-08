@@ -271,6 +271,96 @@
       "validatedBy": "user-reported-nutrition-responsible",
       "validatedAt": "2026-10-22T21:28:38.205Z",
       "approvalBasis": "User reported explicit nutrition-responsible approval; COMPLEX-TRAINING-SOURCE-VALIDATION-20261022.md"
+    },
+    {
+      "foodId": "usda:fdc:172388",
+      "fdcId": 172388,
+      "profileVersion": 1,
+      "profileSha256": "4205a480ec7457863dd6ef342bb6b74eea0e4d8b7d6f7aa19627c4445f1f8e03",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.023Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:171209",
+      "fdcId": 171209,
+      "profileVersion": 1,
+      "profileSha256": "c57e7b57339a0ad24483470962c58d69135fda36eea7d230a7f8de5f5f4e81ce",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:174693",
+      "fdcId": 174693,
+      "profileVersion": 1,
+      "profileSha256": "4f30669c4ba34c11c6ac6f6065aab12c7e1457680a76469c6ec69a3d5885bf15",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:175168",
+      "fdcId": 175168,
+      "profileVersion": 1,
+      "profileSha256": "6f3325904fa8e2cc2c8bf8319a362144349f081b4410a1ef2f5c93d083bf35bf",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:170567",
+      "fdcId": 170567,
+      "profileVersion": 1,
+      "profileSha256": "6b6e3c7a9ad5544f78b3bde38fad2b6240609b5a172088d2bb69f1cdf1a2282d",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:170187",
+      "fdcId": 170187,
+      "profileVersion": 1,
+      "profileSha256": "344019079474c5ee12d5ac3cb806bece74da81ceb2aba2ed49b7f4b085027b8d",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:173806",
+      "fdcId": 173806,
+      "profileVersion": 1,
+      "profileSha256": "7c279efbc97b3df0e65ace55e9d0dd9a4f00ab62a547b34c26b133cc8b65f325",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:169736",
+      "fdcId": 169736,
+      "profileVersion": 1,
+      "profileSha256": "9c8b4df997f6cd5224c831c7f4ea7ad5aed0b9e89e82e8e159570b1a1af09d99",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:172205",
+      "fdcId": 172205,
+      "profileVersion": 1,
+      "profileSha256": "e450521cc21d38d2d80d357ad5d8764f9db3edc7dda40e08cb034e2ce5b10738",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
+    },
+    {
+      "foodId": "usda:fdc:171711",
+      "fdcId": 171711,
+      "profileVersion": 1,
+      "profileSha256": "bf823e6c272a5135bf8c7226bf931dbf36750eb9845c022108f0251800344def",
+      "validatedBy": "local-source-transcription-verification",
+      "validatedAt": "2026-11-25T17:45:18.055Z",
+      "approvalBasis": "Official USDA SR Legacy record and four nutrient values checked against downloaded JSON; menu-food-source-evidence.json. Data verification, not clinical endorsement."
     }
   ],
   "datasetSha256": "2c87097dc7ed5b34210c2803d5bf7b79126d8912b06597702cba6f8b16812560"

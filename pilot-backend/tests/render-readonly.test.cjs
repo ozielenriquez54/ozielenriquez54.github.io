@@ -164,7 +164,7 @@ test('Docker context is explicit and contains the entire local require/resource 
     const source=fs.readFileSync(path.join(root,file),'utf8');
     for(const match of source.matchAll(/require\(['"](\.[^'"]+)['"]\)/g)){
       // This require belongs to the generated browser bundle, not Node's module graph.
-      if(file.endsWith('/manual-macros-assets.cjs')&&match[1]==='./manual-macros.cjs')continue;
+      if(file.endsWith('/manual-macros-assets.cjs')&&['./manual-macros.cjs','./nutrition-planning.cjs'].includes(match[1]))continue;
       const target=path.posix.normalize(path.posix.join(path.posix.dirname(file),match[1]));
       assert.ok(allowed.has(target),'missing dependency: '+target);
     }

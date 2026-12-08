@@ -23,18 +23,24 @@
   function hasAnyRecord(d){return Boolean(d.weight||d.habits||d.intake);}
   function marked(d){return d.habits?HABITS.filter(k=>d.habits.completion?.[k]===true).length:0;}
 
+  function goalForDay(day,fallback){return Object.hasOwn(day,'targetVersion')?day.targetVersion?.macros??null:fallback;}
+  function bindTargets(days,profile,today){
+    const resolve=root.PilotDiaryUI?.targetForRecord??(typeof require==='function'?require('./pilot-diary-ui.js').targetForRecord:null);
+    if(!resolve)throw Error('HISTORICAL_TARGETS_UNAVAILABLE');
+    return days.map(d=>({...d,targetVersion:resolve(profile,d.intake,d.date,today)}));
+  }
   // Resúmenes puros (exportados para pruebas).
   function summarize(days,goal,domain){
     const last7=days.slice(-7),prev7=days.slice(-14,-7);
-    let complete=0,adherent=0;
-    for(const d of last7){if(d.intake?.status==='COMPLETE'&&d.intake.totals){complete++;if(goal&&domain.dailyAdherence(d.intake,goal).status==='ADHERENT')adherent++;}}
+    let complete=0,adherent=0,evaluable=0;
+    for(const d of last7){if(d.intake?.status==='COMPLETE'&&d.intake.totals){complete++;const g=goalForDay(d,goal);if(g){evaluable++;if(domain.dailyAdherence(d.intake,g).status==='ADHERENT')adherent++;}}}
     const w7=mean(last7.filter(d=>d.weight).map(d=>d.weight.weightKg)),wPrev=mean(prev7.filter(d=>d.weight).map(d=>d.weight.weightKg));
     const weights=days.filter(d=>d.weight);
     const habitDays=last7.filter(d=>d.habits);
     let yes=0,answered=0;for(const d of habitDays)for(const k of HABITS){const m=d.habits.completion?.[k];if(m===true||m===false){answered++;if(m)yes++;}}
     let streak=0;const ordered=[...days].reverse();const startAt=ordered[0]&&!hasAnyRecord(ordered[0])?1:0;
     for(const d of ordered.slice(startAt)){if(hasAnyRecord(d))streak++;else break;}
-    return {complete,adherent,hasGoal:Boolean(goal),weekAvgWeight:w7,prevAvgWeight:wPrev,latestWeight:weights.at(-1)?.weight.weightKg??null,
+    return {complete,adherent,evaluable,hasGoal:days.some(d=>Object.hasOwn(d,'targetVersion'))?evaluable>0:Boolean(goal),weekAvgWeight:w7,prevAvgWeight:wPrev,latestWeight:weights.at(-1)?.weight.weightKg??null,
       firstWeight:weights[0]?.weight.weightKg??null,firstWeightDate:weights[0]?.date??null,
       weightCount:weights.length,habitDays:habitDays.length,habitYes:yes,habitAnswered:answered,streak};
   }
@@ -51,8 +57,8 @@
     });
   }
 
-  function mount(slots,{model=null,macros=null,log=null,TrackingUI=root.PilotTrackingUI,domain=root.PilotTrackingDomain,i18n=root.PilotClientI18n??fallbackI18n,
-    document:doc=root.document,diaryAvailable=false,navigate=null,logMacros=macros,weeklyMacros=macros,onRetry=null,now=()=>new Date()}){
+  function mount(slots,{model=null,profiles=null,macros=null,log=null,TrackingUI=root.PilotTrackingUI,domain=root.PilotTrackingDomain,i18n=root.PilotClientI18n??fallbackI18n,
+    document:doc=root.document,diaryAvailable=false,profileAvailable=false,navigate=null,logMacros=macros,weeklyMacros=macros,onRetry=null,now=()=>new Date()}){
     let epoch=0,current=null,weeklyUI=null;
     const t=(k,v)=>i18n.t(k,v);
     const fmt=(n,d=1)=>Number(n).toLocaleString(i18n.locale(),{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -240,7 +246,7 @@
         const li=node('li',undefined,'tg-history-row');
         const intake=d.intake;let food=t('history.none'),tone='muted';
         if(intake?.status==='COMPLETE'&&intake.totals){
-          const r=goal?domain.dailyAdherence(intake,goal):{status:'NO_OBJECTIVE'};
+          const g=goalForDay(d,goal),r=g?domain.dailyAdherence(intake,g):{status:'NO_OBJECTIVE'};
           food=fmt(intake.totals.kcal,0)+' kcal · '+(r.status==='ADHERENT'?t('history.in'):r.status==='NOT_ADHERENT'?t('history.out'):t('history.noGoal'));tone=r.status==='ADHERENT'?'info':r.status==='NOT_ADHERENT'?'warn':'muted';
         }else if(intake){food=t('history.open');}
         const cells=node('div',undefined,'tg-history-cells');
@@ -259,7 +265,7 @@
       const grid=node('div',undefined,'tg-kpis');
       const delta=hasValue(sum.weekAvgWeight)&&hasValue(sum.prevAvgWeight)?sum.weekAvgWeight-sum.prevAvgWeight:null;
       grid.append(
-        kpi(t('week.adherence'),sum.hasGoal?sum.adherent+'/7':'—',sum.hasGoal?t('week.adherenceNote',{n:sum.complete}):t('week.noGoal'),sum.hasGoal&&sum.adherent>=5?'good':null),
+        kpi(t('week.adherence'),sum.hasGoal?sum.adherent+'/7':'—',profiles?((i18n.getLang?.()==='en'?'Evaluable closed days: ':'Días cerrados evaluables: ')+sum.evaluable+'/7 · '+(i18n.getLang?.()==='en'?'Missing data or goals are not failures.':'Sin datos u objetivo no se considera incumplimiento.')):sum.hasGoal?t('week.adherenceNote',{n:sum.complete}):t('week.noGoal'),sum.hasGoal&&sum.adherent>=5?'good':null),
         kpi(t('week.avgWeight'),hasValue(sum.weekAvgWeight)?fmt(sum.weekAvgWeight)+' kg':'—',delta===null?(sum.latestWeight!==null?t('week.lastRecord',{v:fmt(sum.latestWeight)}):t('week.noWeight')):t('week.vsPrev',{d:(delta>0?'+':delta<0?'−':'±')+fmt(Math.abs(delta))})),
         kpi(t('week.habits'),t('week.days',{n:sum.habitDays}),sum.habitAnswered?t('week.habitsNote',{p:Math.round(sum.habitYes/sum.habitAnswered*100)}):t('week.noHabits'),sum.habitDays>=5?'good':null),
         kpi(t('week.streak'),sum.streak+' '+t(sum.streak===1?'week.day':'week.dayPlural'),t('week.streakNote'),sum.streak>=7?'good':null)
@@ -268,7 +274,7 @@
       const details=node('details',undefined,'tg-details'),summary=node('summary',t('week.detail')),detailRoot=node('div',undefined,'tg-weekly');
       details.append(summary,detailRoot);
       if(TrackingUI){
-        weeklyUI=TrackingUI.mount(detailRoot,{model,document:doc,role:'CLIENT'});
+        weeklyUI=TrackingUI.mount(detailRoot,{model,profiles,document:doc,role:'CLIENT'});
         details.addEventListener('toggle',()=>{if(details.open)weeklyUI.weekly(target,addDays(today,-6),weeklyMacros);else weeklyUI.clear();});
       }
       week.append(details);
@@ -297,6 +303,7 @@
       const soon=card(t('plan.pendingTitle'),'tg-span-2');
       const items=node('ul',undefined,'tg-soon');
       for(const [k,n] of [['plan.goal','plan.goalNote'],['plan.photos','plan.photosNote'],['plan.menus','plan.menusNote']]){
+        if(k==='plan.goal'&&profileAvailable)continue;
         const li=node('li',undefined,'tg-soon-item');const b=node('div');b.append(node('strong',t(k)),node('span',t(n),'tg-muted'));li.append(b,chip(t('plan.pending'),'muted'));items.append(li);
       }
       soon.append(items);
@@ -306,17 +313,17 @@
     async function show(target,today){
       loading();const ticket=epoch;
       try{
-        const [history,goalRead]=await Promise.all([model?model.history(target,addDays(today,-(HISTORY_DAYS-1)),today):Promise.resolve(null),macros?macros.read(target):Promise.resolve(null)]);
+        const [history,goalRead,profile]=await Promise.all([model?model.history(target,addDays(today,-(HISTORY_DAYS-1)),today):Promise.resolve(null),macros?macros.read(target):Promise.resolve(null),profiles?profiles.read(target):Promise.resolve(null)]);
         if(ticket!==epoch)return;
         for(const s of Object.values(slots))s?.replaceChildren();
         current={target,today};
-        const days=history?.days??[],goal=goalRead?.macros??null,day=days.at(-1)??{date:today};
+        const days=profiles?bindTargets(history?.days??[],profile,today):history?.days??[],day=days.at(-1)??{date:today},goal=goalForDay(day,goalRead?.macros??null);
         renderToday(today,day,goal,days);renderFood(day,goal);renderProgress(today,days,goal,target);renderPlan(target,goalRead);
       }catch{if(ticket===epoch)error(onRetry??(()=>show(target,today)));}
     }
     async function refresh(){if(current)await show(current.target,current.today);}
     return {show,refresh,clear,loading,error};
   }
-  const api={mount,summarize,habitRates,rollingAverage,macroProgress};
+  const api={mount,goalForDay,bindTargets,summarize,habitRates,rollingAverage,macroProgress};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotClientHomeUI=api;
 })(typeof globalThis==='object'?globalThis:this);

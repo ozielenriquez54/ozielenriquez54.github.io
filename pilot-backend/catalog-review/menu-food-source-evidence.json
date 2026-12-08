@@ -1,0 +1,1068 @@
+{
+  "provider": "USDA FoodData Central",
+  "dataset": "SR Legacy",
+  "release": "2018-04",
+  "downloadUrl": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip",
+  "jsonSha256": "70d4235ae3a2bdf48a7b9eaa1286a83fa67b6f3270436c9ce8b008213f500129",
+  "verification": "Exact source transcription, preparation classification and complete macro fields; not a laboratory reanalysis or clinical endorsement.",
+  "records": [
+    {
+      "foodId": "usda:fdc:172388",
+      "fdcId": 172388,
+      "displayName": "Muslo de pollo sin piel — asado · pesar cocido",
+      "displayNameEn": "Skinless chicken thigh — roasted · weigh cooked",
+      "sourceDescription": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 179,
+        "proteinG": 24.8,
+        "carbsG": 0,
+        "fatG": 8.15
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1691030,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 7,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 26.9,
+          "min": 23.4,
+          "amount": 24.8
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1691063,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 7,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 8.93,
+          "min": 6.97,
+          "amount": 8.15
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1691089,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 179
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1691133,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "Z",
+            "description": "Assumed zero (Insignificant amount or not naturally occurring in a food, such as fiber in meat)",
+            "foodNutrientSource": {
+              "id": 5,
+              "code": "7",
+              "description": "Assumed zero"
+            }
+          },
+          "amount": 0
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:171209",
+      "fdcId": 171209,
+      "displayName": "Ribeye sin hueso — solo parte magra, a la parrilla",
+      "displayNameEn": "Boneless ribeye — separable lean only, grilled",
+      "sourceDescription": "Beef, rib eye steak, boneless, lip-on, separable lean only, trimmed to 1/8\" fat, all grades, cooked, grilled",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 207,
+        "proteinG": 28,
+        "carbsG": 0,
+        "fatG": 10.6
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1589885,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 36,
+          "foodNutrientDerivation": {
+            "code": "AR",
+            "description": "Analytical data; derived by linear regression",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "amount": 10.6
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1589886,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 0
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1589887,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 207
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1589915,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 36,
+          "foodNutrientDerivation": {
+            "code": "AR",
+            "description": "Analytical data; derived by linear regression",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "amount": 28
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:174693",
+      "fdcId": 174693,
+      "displayName": "Filete de top sirloin sin hueso — solo parte magra, a la parrilla",
+      "displayNameEn": "Boneless top sirloin filet — separable lean only, grilled",
+      "sourceDescription": "Beef, loin, top sirloin filet, boneless, separable lean only, trimmed to 0\" fat, all grades, cooked, grilled",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 171,
+        "proteinG": 30.6,
+        "carbsG": 0,
+        "fatG": 5.37
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1878514,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 0
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1878569,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 24,
+          "foodNutrientDerivation": {
+            "code": "AR",
+            "description": "Analytical data; derived by linear regression",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "amount": 5.37
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1878570,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 171
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1878586,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 24,
+          "foodNutrientDerivation": {
+            "code": "AR",
+            "description": "Analytical data; derived by linear regression",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "amount": 30.6
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:175168",
+      "fdcId": 175168,
+      "displayName": "Salmón del Atlántico de cultivo — cocido con calor seco",
+      "displayNameEn": "Farmed Atlantic salmon — cooked, dry heat",
+      "sourceDescription": "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 206,
+        "proteinG": 22.1,
+        "carbsG": 0,
+        "fatG": 12.4
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1918222,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 2,
+          "foodNutrientDerivation": {
+            "foodNutrientSource": {}
+          },
+          "amount": 12.4
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1918223,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "Z",
+            "description": "Assumed zero (Insignificant amount or not naturally occurring in a food, such as fiber in meat)",
+            "foodNutrientSource": {
+              "id": 5,
+              "code": "7",
+              "description": "Assumed zero"
+            }
+          },
+          "amount": 0
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1918224,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 2,
+          "foodNutrientDerivation": {
+            "foodNutrientSource": {}
+          },
+          "amount": 22.1
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1918253,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 206
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:170567",
+      "fdcId": 170567,
+      "displayName": "Almendras naturales",
+      "displayNameEn": "Almonds, plain",
+      "sourceDescription": "Nuts, almonds",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 579,
+        "proteinG": 21.2,
+        "carbsG": 21.6,
+        "fatG": 49.9
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1533832,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 91,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 25.4,
+          "min": 16.8,
+          "amount": 21.2
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1533883,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 90,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 54.1,
+          "min": 43.7,
+          "amount": 49.9
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1533884,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 21.6
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1533885,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 579
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:170187",
+      "fdcId": 170187,
+      "displayName": "Nuez de Castilla — sin cáscara",
+      "displayNameEn": "English walnuts — shelled",
+      "sourceDescription": "Nuts, walnuts, english",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 654,
+        "proteinG": 15.2,
+        "carbsG": 13.7,
+        "fatG": 65.2
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1501868,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 13.7
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1501869,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 654
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1501908,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 7,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 16,
+          "min": 14.4,
+          "amount": 15.2
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1501955,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 7,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 66.9,
+          "min": 63.5,
+          "amount": 65.2
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:173806",
+      "fdcId": 173806,
+      "displayName": "Cacahuates tostados en seco — sin sal",
+      "displayNameEn": "Peanuts, dry roasted — without salt",
+      "sourceDescription": "Peanuts, all types, dry-roasted, without salt",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 587,
+        "proteinG": 24.4,
+        "carbsG": 21.3,
+        "fatG": 49.7
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1806515,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 17,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 25.3,
+          "min": 21.5,
+          "amount": 24.4
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1806554,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 21.3
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1806555,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 587
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1806616,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 9,
+          "foodNutrientDerivation": {
+            "foodNutrientSource": {}
+          },
+          "amount": 49.7
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:169736",
+      "fdcId": 169736,
+      "displayName": "Pasta enriquecida — pesar seca",
+      "displayNameEn": "Enriched pasta — weigh dry",
+      "sourceDescription": "Pasta, dry, enriched",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 371,
+        "proteinG": 13,
+        "carbsG": 74.7,
+        "fatG": 1.51
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1465471,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 74.7
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1465472,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 371
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1465518,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 8,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 2.09,
+          "min": 1,
+          "amount": 1.51
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1465546,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 6,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 13.4,
+          "min": 12.4,
+          "amount": 13
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:172205",
+      "fdcId": 172205,
+      "displayName": "Leche 2% grasa — sin vitaminas A y D añadidas, pesar en gramos",
+      "displayNameEn": "Milk, 2% fat — no added vitamins A or D, weigh in grams",
+      "sourceDescription": "Milk, reduced fat, fluid, 2% milkfat, without added vitamin A and vitamin D",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 50,
+        "proteinG": 3.3,
+        "carbsG": 4.8,
+        "fatG": 1.98
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1676715,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 4.8
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1676716,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 50
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1676717,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 14,
+          "foodNutrientDerivation": {
+            "code": "JO",
+            "description": "Aggregated data involving combinations of data with different source codes when at least one code is not 1, 6, 12, or 13",
+            "foodNutrientSource": {
+              "id": 8,
+              "code": "11",
+              "description": "Aggregated data involving comb. of codes other then 1,12 or6"
+            }
+          },
+          "max": 2.06,
+          "min": 1.9,
+          "amount": 1.98
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1676763,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 13,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 3.61,
+          "min": 3.18,
+          "amount": 3.3
+        }
+      ]
+    },
+    {
+      "foodId": "usda:fdc:171711",
+      "fdcId": 171711,
+      "displayName": "Arándanos azules crudos",
+      "displayNameEn": "Blueberries, raw",
+      "sourceDescription": "Blueberries, raw",
+      "referenceQuantity": 100,
+      "referenceUnit": "g",
+      "nutrients": {
+        "kcal": 57,
+        "proteinG": 0.74,
+        "carbsG": 14.5,
+        "fatG": 0.33
+      },
+      "sourceNutrients": [
+        {
+          "type": "FoodNutrient",
+          "id": 1633244,
+          "nutrient": {
+            "id": 1005,
+            "number": "205",
+            "name": "Carbohydrate, by difference",
+            "rank": 1110,
+            "unitName": "g"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 14.5
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1633245,
+          "nutrient": {
+            "id": 1008,
+            "number": "208",
+            "name": "Energy",
+            "rank": 300,
+            "unitName": "kcal"
+          },
+          "dataPoints": 0,
+          "foodNutrientDerivation": {
+            "code": "NC",
+            "description": "Calculated",
+            "foodNutrientSource": {
+              "id": 2,
+              "code": "4",
+              "description": "Calculated or imputed"
+            }
+          },
+          "amount": 57
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1633289,
+          "nutrient": {
+            "id": 1004,
+            "number": "204",
+            "name": "Total lipid (fat)",
+            "rank": 800,
+            "unitName": "g"
+          },
+          "dataPoints": 12,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 0.5,
+          "min": 0.2,
+          "amount": 0.33
+        },
+        {
+          "type": "FoodNutrient",
+          "id": 1633328,
+          "nutrient": {
+            "id": 1003,
+            "number": "203",
+            "name": "Protein",
+            "rank": 600,
+            "unitName": "g"
+          },
+          "dataPoints": 12,
+          "foodNutrientDerivation": {
+            "code": "A",
+            "description": "Analytical",
+            "foodNutrientSource": {
+              "id": 1,
+              "code": "1",
+              "description": "Analytical or derived from analytical"
+            }
+          },
+          "max": 0.97,
+          "min": 0.6,
+          "amount": 0.74
+        }
+      ]
+    }
+  ]
+}

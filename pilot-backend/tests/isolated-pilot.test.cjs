@@ -23,7 +23,7 @@ test('isolated writable entrypoint rejects mixed destinations before opening ser
   ])assert.throws(()=>prepareIsolatedPilot({env:{...base,...patch}}));
 });
 
-test('actual isolated HTTP composition advertises writes, rejects anonymous APIs and closes pool',async()=>{
+for(const nutritionPilot of [false,true])test(nutritionPilot?'nutrition candidate composes authenticated journey without network access':'actual isolated HTTP composition advertises writes, rejects anonymous APIs and closes pool',async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'twogramms-isolated-http-'));
   const ca=path.join(dir,'ca.crt');fs.writeFileSync(ca,rootCertificates[0]);
   let app;
@@ -36,7 +36,7 @@ test('actual isolated HTTP composition advertises writes, rejects anonymous APIs
       PILOT_PG_HOST:`db.${project}.supabase.co`,PILOT_PG_USER:'pilot_diary_server',
       PILOT_PG_PASSWORD:'synthetic-not-a-credential',PILOT_PG_CA_FILE:ca};
     assert.throws(()=>prepareIsolatedPilot({env:{...env,PILOT_PG_USER:'postgres'}}));
-    app=prepareIsolatedPilot({env});
+    app=prepareIsolatedPilot({env,nutritionPilot});
     await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
     const request=(route,method='GET')=>new Promise((resolve,reject)=>{
       const req=http.request({host:'127.0.0.1',port:app.server.address().port,path:route,method,
@@ -46,6 +46,13 @@ test('actual isolated HTTP composition advertises writes, rejects anonymous APIs
     });
     const response=await request('/pilot-config.json'),config=JSON.parse(response.body);
     assert.equal(config.projectRef,project);
+    assert.equal(config.profileAvailable,nutritionPilot);
+    assert.equal(Boolean(config.journeyAvailable),nutritionPilot);
+    if(nutritionPilot){
+      const client=await request('/index.html');
+      for(const id of ['profile-root','inventory-root','menu-root','review-root'])assert.ok(client.body.includes(id),id);
+      for(const route of ['/pilot-menu.js','/pilot-inventory.js','/pilot-client-journey.js'])assert.equal((await request(route)).status,200,route);
+    }
     for(const flag of ['macrosWritable','diaryAvailable','trackingAvailable','adminProvisioningAvailable'])assert.equal(config[flag],true,flag);
     assert.ok(!response.body.includes(env.PILOT_PG_PASSWORD));
     assert.ok(!response.headers['content-security-policy'].includes('otswebncqidqthqplztj'));

@@ -5,7 +5,8 @@
   // de seguimiento, el detalle de macros y la autenticación siguen solo en español.
   const STRINGS={
     es:{
-      'nav.today':'Hoy','nav.food':'Alimentación','nav.progress':'Progreso','nav.plan':'Mi plan',
+      'nav.today':'Hoy','nav.food':'Diario','nav.foods':'Mis alimentos','nav.menu':'Mi menú','nav.progress':'Progreso','nav.plan':'Mi plan',
+      'foods.loading':'Verificando catálogo y acceso…','menu.pending':'Pendiente: el generador de menús todavía no está conectado. Puedes registrar tus alimentos libremente en Diario.',
       'shell.logout':'Cerrar sesión','shell.pilot':'Piloto','shell.preview':'Vista previa','shell.lang':'English',
       'shell.partial':'',
       'auth.title':'Entra a tu seguimiento','auth.email':'Correo','auth.password':'Contraseña','auth.login':'Iniciar sesión',
@@ -27,7 +28,7 @@
       'tasks.habitsDone':'{n} de {total} cumplidos','tasks.habitsTodo':'Agua, pasos, sueño, estrés y entrenamiento',
       'tasks.foodOpen':'Día abierto · ciérralo en Alimentación','tasks.foodClosed':'Día cerrado','tasks.foodTodo':'Agrega lo que comas en tu diario',
       'tasks.adherent':'Dentro de tu objetivo','tasks.notAdherent':'Fuera de tu objetivo',
-      'food.heading':'Alimentación',
+      'food.heading':'Diario',
       'meal.breakfast':'Desayuno','meal.lunch':'Comida','meal.dinner':'Cena','meal.snacks':'Snacks','meal.other':'Sin comida asignada',
       'meal.otherNote':'Registros guardados antes de separar por comidas. Se conservan tal cual.',
       'diary.date':'Fecha del diario','diary.prevDay':'Día anterior','diary.nextDay':'Día siguiente','diary.open':'Día abierto','diary.closed':'Día cerrado',
@@ -71,7 +72,7 @@
       'state.retry':'Reintentar','state.loading':'Cargando…','state.error':'No se pudo cargar esta información. Vuelve a intentarlo en unos momentos.'
     },
     en:{
-      'nav.today':'Today','nav.food':'Food','nav.progress':'Progress','nav.plan':'My plan',
+      'nav.today':'Today','nav.food':'Diary','nav.foods':'My foods','nav.menu':'My menu','foods.loading':'Checking catalog and access?','menu.pending':'Pending: the menu generator is not connected yet. You can freely log foods in Diary.','nav.progress':'Progress','nav.plan':'My plan',
       'shell.logout':'Sign out','shell.pilot':'Pilot','shell.preview':'Preview','shell.lang':'Español',
       'shell.partial':'English translation is partial: the tracking form, macros detail and sign-in remain in Spanish.',
       'auth.title':'Sign in to your tracking','auth.email':'Email','auth.password':'Password','auth.login':'Sign in',
@@ -93,7 +94,7 @@
       'tasks.habitsDone':'{n} of {total} met','tasks.habitsTodo':'Water, steps, sleep, stress and training',
       'tasks.foodOpen':'Day open · close it in Food','tasks.foodClosed':'Day closed','tasks.foodTodo':'Add what you eat to your log',
       'tasks.adherent':'On target','tasks.notAdherent':'Off target',
-      'food.heading':'Food',
+      'food.heading':'Diary',
       'meal.breakfast':'Breakfast','meal.lunch':'Lunch','meal.dinner':'Dinner','meal.snacks':'Snacks','meal.other':'No meal assigned',
       'meal.otherNote':'Entries saved before meals were separated. They are kept as they are.',
       'diary.date':'Log date','diary.prevDay':'Previous day','diary.nextDay':'Next day','diary.open':'Day open','diary.closed':'Day closed',

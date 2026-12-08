@@ -2,17 +2,18 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
-async function revalidationPage(){
-  const els={},handlers={};let next=()=>Promise.resolve({status:'AUTHORIZED'}),checks=0,clears=0;
+async function revalidationPage(profileAvailable=false){
+  const els={},handlers={};let next=()=>Promise.resolve({status:'AUTHORIZED'}),checks=0,clears=0,profileClears=0,profileRefreshes=0;
   const element=id=>els[id]??={hidden:false,inert:false,value:'',textContent:'',addEventListener(k,f){this[k]=f;}};
   const document={hidden:false,body:{dataset:{role:'CLIENT'}},getElementById:element,querySelectorAll:()=>[],addEventListener(k,f){handlers[k]=f;}};
   const context={document,window:{addEventListener(k,f){handlers[k]=f;}},location:{pathname:'/index.html',origin:'https://pilot.example.com',search:'',hash:''},
     history:{replaceState(){}},sessionStorage:{getItem(){},setItem(){},removeItem(){}},URLSearchParams,
-    fetch:async()=>({json:async()=>({publicKey:'synthetic',publicOrigin:'https://pilot.example.com'})}),supabase:{},
+    fetch:async()=>({json:async()=>({publicKey:'synthetic',publicOrigin:'https://pilot.example.com',profileAvailable})}),supabase:{},
     PilotAuth:{createClient:()=>({auth:{onAuthStateChange(f){handlers.auth=f;}}}),controller:()=>({verify(){checks++;return next();},invalidate(){},logout:async()=>({status:'SIGNED_OUT'})})},
+    PilotProfileService:{createModel:()=>({})},PilotProfileUI:{mount:()=>({refresh(){profileRefreshes++;},clear(){profileClears++;},revalidate(){}})},
     PilotMacrosService:{createModel:()=>({})},PilotMacrosUI:{mount:()=>({refresh(){},clear(){clears++;},revalidate(){}})},setInterval(){},setTimeout(fn){fn();}};
   await vm.runInNewContext(fs.readFileSync(require.resolve('../../nutrika/pilot-auth-ui.js'),'utf8'),context);
-  return {els,handlers,document,get checks(){return checks;},get clears(){return clears;},pending(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});next=()=>promise;return {resolve,reject};}};
+  return {els,handlers,document,get profileClears(){return profileClears;},get profileRefreshes(){return profileRefreshes;},get checks(){return checks;},get clears(){return clears;},pending(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});next=()=>promise;return {resolve,reject};}};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
 test('home, tracking form and weekly detail use independent cancellable macro models; retry rechecks target',async()=>{
@@ -153,4 +154,11 @@ test('AUTHORIZED con canAddOwnCoachRole muestra el botón de autoservicio en Coa
   await els['add-own-coach-role'].click();
   assert.equal(addCalls,1);
   assert.equal(els['add-own-coach-role'].hidden,true); // ya no elegible: el botón se oculta sin recargar
+});
+
+test('nutrition profile hooks revalidate and clear on logout without enabling prescriptions',async()=>{
+ const p=await revalidationPage(true);assert.equal(p.profileRefreshes,1);
+ const before=p.profileClears,pending=p.pending();p.handlers.focus();assert.ok(p.profileClears>before);
+ pending.resolve({status:'AUTHORIZED'});await settle();assert.equal(p.profileRefreshes,2);
+ p.handlers.auth('SIGNED_OUT');assert.ok(p.profileClears>before+1);assert.equal(p.els['pilot-access'].hidden,true);
 });

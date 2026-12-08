@@ -60,15 +60,20 @@
     PROVISIONING_SERVICE_UNAVAILABLE: 'No se pudo completar la operación. Intenta de nuevo.',
     PROVISIONING_RESULT_UNKNOWN: 'No se pudo confirmar el resultado (problema de conexión). Verifica el estado antes de reintentar.',
   };
-  function messageFor(code) { return MESSAGES[code] ?? 'No se pudo completar la operación. Intenta de nuevo.'; }
+  const t=value=>root.PilotAccessLocale?.text(value)??value;
+  function messageFor(code) { const fallback=MESSAGES[code] ?? 'No se pudo completar la operación. Intenta de nuevo.';return root.PilotAccessLocale?.message('provision',code,fallback)??fallback; }
 
   function mount(container, { client, document: doc = root.document }) {
     let epoch = 0, busy = false;
-    const node = (tag, text) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = String(text); return n; };
+    const bindings=new Map();let statusValue=null,statusNode=null;
+    const node = (tag, text) => { const n = doc.createElement(tag); if (text !== undefined){const target=tag==='label'&&root.PilotAccessLocale?doc.createElement('span'):n;bindings.set(target,String(text));target.textContent=t(String(text));if(target!==n)n.append(target);} return n; };
+    const setStatus=fn=>{statusValue=fn;if(statusNode)statusNode.textContent=fn();};
+    root.PilotClientShell?.onLanguageChange(()=>{for(const [n,value]of bindings)n.textContent=t(value);if(statusValue&&statusNode)statusNode.textContent=statusValue();});
 
-    function clear() { epoch++; container.replaceChildren(); }
+    function clear() { epoch++;busy=false;bindings.clear();statusValue=null;statusNode=null;container.replaceChildren(); }
 
     async function call(path, { method = 'POST', body: payload } = {}) {
+      try {
       const session = await client.auth.getSession();
       const token = session.data?.session?.access_token;
       if (!token) return { error: 'AUTH_REQUIRED' };
@@ -78,6 +83,7 @@
       });
       const json = await res.json().catch(() => ({ error: 'PROVISIONING_RESULT_UNKNOWN' }));
       return res.ok ? { data: json.data } : { error: json.error ?? 'PROVISIONING_SERVICE_UNAVAILABLE' };
+      } catch { return { error:'PROVISIONING_RESULT_UNKNOWN' }; }
     }
 
     // Lee TODAS las membresías activas (nunca solo la primera — P2,
@@ -98,13 +104,14 @@
       const ticket = epoch;
       const heading = node('h3', 'Agregar cliente'); container.append(heading);
       const status = node('p'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); container.append(status);
+      statusNode=status;
 
       let ownRows = null;
       try { ownRows = await ownActiveMemberships(); } catch { /* se trata igual que "sin membresía" abajo */ }
       if (ticket !== epoch) return;
-      if (!ownRows || ownRows.length === 0) { status.textContent = messageFor('INVALID_GYM'); return; }
+      if (!ownRows || ownRows.length === 0) { setStatus(()=>messageFor('INVALID_GYM')); return; }
       const eligible = ownRows.filter(r => r.roles.includes('OWNER') || r.roles.includes('ADMIN'));
-      if (eligible.length === 0) { status.textContent = 'Tu cuenta tiene acceso a esta vista pero no permiso de OWNER/ADMIN para dar de alta clientes.'; return; }
+      if (eligible.length === 0) { setStatus(()=>t('Tu cuenta tiene acceso a esta vista pero no permiso de OWNER/ADMIN para dar de alta clientes.')); return; }
       // Nunca se preselecciona un gimnasio cuando hay más de uno elegible:
       // gymId queda null hasta que la propia persona lo elige explícitamente
       // (o, si solo hay uno, es ese — sin fricción adicional para el caso
@@ -124,7 +131,7 @@
       if (eligible.length > 1) {
         const gymField = node('label', 'Gimnasio ');
         gymSelect = doc.createElement('select'); gymSelect.required = true;
-        const placeholder = doc.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Selecciona un gimnasio…'; gymSelect.append(placeholder);
+        const placeholder = node('option','Selecciona un gimnasio…'); placeholder.value = ''; gymSelect.append(placeholder);
         for (const row of eligible) { const opt = doc.createElement('option'); opt.value = row.gymId; opt.textContent = row.gymId; gymSelect.append(opt); }
         gymSelect.value = '';
         gymSelect.addEventListener('change', () => { gymId = gymSelect.value || null; });
@@ -156,31 +163,31 @@
         // Verificado de nuevo aquí (no solo al montar): el valor viene
         // SIEMPRE de la selección explícita o del único gimnasio elegible,
         // nunca de un valor por defecto silencioso.
-        if (!gymId || !eligible.some(r => r.gymId === gymId)) { status.textContent = 'Selecciona el gimnasio antes de continuar.'; return; }
-        setBusy(true); status.textContent = 'Agregando…';
+        if (!gymId || !eligible.some(r => r.gymId === gymId)) { setStatus(()=>t('Selecciona el gimnasio antes de continuar.')); return; }
+        setBusy(true); setStatus(()=>t('Agregando…'));
         const result = await call('/api/admin/clients', { body: { name: nameInput.value.trim(), email: emailInput.value.trim(), coachId: coachInput.value.trim(), gymId } });
         if (ticket !== epoch) return;
         setBusy(false);
-        if (result.error) { status.textContent = messageFor(result.error); return; }
-        status.textContent = result.data.status === 'PENDING_PROFILE'
-          ? (result.data.invite ? 'Invitación enviada a ' : 'Ya existe una invitación pendiente para ') + result.data.email + '. Falta que esa persona inicie sesión al menos una vez. '
+        if (result.error) { setStatus(()=>messageFor(result.error)); return; }
+        setStatus(()=>result.data.status === 'PENDING_PROFILE'
+          ? t(result.data.invite ? 'Invitación enviada a ' : 'Ya existe una invitación pendiente para ') + result.data.email + t('. Falta que esa persona inicie sesión al menos una vez. ')
             + (result.data.autoResumable
-              ? 'La asignación se completará automáticamente en ese momento, sin que tengas que hacer nada más.'
-              : 'La activación automática no está disponible en este entorno todavía: repite "Agregar cliente" manualmente después de que esa persona inicie sesión (no se reenviará la invitación).')
-          : (result.data.invite ? 'Cliente agregado. Invitación enviada a ' : 'Cliente agregado y asignado a ') + result.data.email + '.';
+              ? t('La asignación se completará automáticamente en ese momento, sin que tengas que hacer nada más.')
+              : t('La activación automática no está disponible en este entorno todavía: repite "Agregar cliente" manualmente después de que esa persona inicie sesión (no se reenviará la invitación).'))
+          : t(result.data.invite ? 'Cliente agregado. Invitación enviada a ' : 'Cliente agregado y asignado a ') + result.data.email + '.');
         form.reset();
         resetGymSelection();
       });
 
       resend.addEventListener('click', async () => {
         if (busy) return;
-        if (!gymId || !eligible.some(r => r.gymId === gymId)) { status.textContent = 'Selecciona el gimnasio antes de continuar.'; return; }
-        if (!emailInput.value.trim()) { status.textContent = 'Escribe el correo antes de reenviar.'; return; }
-        setBusy(true); status.textContent = 'Reenviando…';
+        if (!gymId || !eligible.some(r => r.gymId === gymId)) { setStatus(()=>t('Selecciona el gimnasio antes de continuar.')); return; }
+        if (!emailInput.value.trim()) { setStatus(()=>t('Escribe el correo antes de reenviar.')); return; }
+        setBusy(true); setStatus(()=>t('Reenviando…'));
         const result = await call('/api/admin/clients/resend-invite', { body: { email: emailInput.value.trim(), gymId } });
         if (ticket !== epoch) return;
         setBusy(false);
-        status.textContent = result.error ? messageFor(result.error) : 'Invitación reenviada a ' + result.data.email + '.';
+        setStatus(()=>result.error ? messageFor(result.error) : t('Invitación reenviada a ') + result.data.email + '.');
       });
     }
 

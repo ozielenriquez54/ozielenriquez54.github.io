@@ -1,5 +1,398 @@
 # Decisiones — Twogramms
 
+## 2026-12-07 — Commit local bloqueado por escritura del índice Git
+- [C] Verificadas 51 rutas únicas presentes, rama y base correctas, índice vacío y git diff --check acotado sin errores. git add --pathspec-from-file=pilot-backend/deployment/nutrition-release-20261207.files.txt falló: Unable to create .git/index.lock: Permission denied.
+- [C] Comprobación posterior confirma índice vacío y HEAD sin cambios en 6b8687f600d20ed9117d123feec90008a97058b5. Ningún commit creado; no se ejecutaron push, red, despliegue, migraciones ni pruebas aprobadas. No se cambiaron permisos ni se eludió la restricción.
+- [H] Requisito para completar: ejecutar preparación/commit exactos desde PowerShell normal con escritura autorizada en .git; después push normal de pilot/isolated-activation. Autorizaciones vigentes; pendiente recibir SHA/resultado y conservar verificación de los 51 archivos.
+
+## 2026-12-07 — Recuperación disponible y commit local autorizado
+- [U] Captura actual de Render confirma Rollback disponible para el despliegue 6b8687f de twogramms-preprod-test; no ejecutado. Se autoriza continuar únicamente con commit local de las 51 rutas, sin red ni despliegue; push posterior desde PowerShell del usuario.
+- [C] Rama pilot/isolated-activation y HEAD 6b8687f600d20ed9117d123feec90008a97058b5 verificados; índice inicialmente vacío. Se conserva lista cerrada nutrition-release-20261207.files.txt y se actualizará únicamente su contenido autorizado, incluidos estos tres documentos.
+- [C] No repetidas migraciones, pruebas aprobadas ni accesos de red/navegador. Recuperación disponible según usuario no equivale a reversión operativa ensayada.
+- [H] Pendiente resultado del commit local y verificación de sus rutas exactas. Despliegue y aceptación autenticada permanecen pendientes.
+
+## 2026-12-07 — Rama remota confirmada por usuario; recuperación Render pendiente
+- [U] PowerShell normal confirmó refs/heads/pilot/isolated-activation en 6b8687f600d20ed9117d123feec90008a97058b5. Autorización de publicación vigente.
+- [C] Configuración de esta sesión declara red restringida y approval_policy=never; no permite solicitar ejecución con permisos ampliados. No se reintentó Git ni navegador rechazado ni se eludieron restricciones.
+- [H] El contraste con PowerShell normal es compatible con una restricción propia de esta sesión como causa del fallo anterior; el error clasificado NETWORK_OR_ACCESS no establece por sí solo su causa técnica exacta.
+- [C] Se conserva precondición de recuperación antes de publicar. Siguiente acción manual: revisar en Render el despliegue 6b8687f del servicio twogramms-preprod-test y confirmar disponibilidad de recuperación/rollback sin ejecutarlo. No commit/push/despliegue, migraciones o pruebas repetidas; solo continuidad.
+
+## 2026-12-07 — Publicación autorizada; precondiciones bloqueadas por acceso
+- [U] Autorizados commit exclusivo de las 51 rutas de nutrition-release-20261207.files.txt en pilot/isolated-activation, push normal y despliegue manual solo en twogramms-preprod-test, Auto-Deploy Off, comando node server/isolated-pilot.cjs --nutrition-pilot. Comprobar antes recuperabilidad de 6b8687f. No repetir migraciones ni declarar listo sin recorrido autenticado cliente/coach.
+- [C] Rama y HEAD conservan pilot/isolated-activation y 6b8687f600d20ed9117d123feec90008a97058b5. Lista: 51 rutas únicas presentes, sin rutas de respaldo/SQL/CA en la selección; índice vacío; git diff --check acotado correcto. No se ejecutaron pruebas locales.
+- [C] origin apunta al repositorio GitHub esperado; git ls-remote origin refs/heads/pilot/isolated-activation falló, clasificado NETWORK_OR_ACCESS. No confirmada rama remota ni autenticación; no reintento, cambio de red/permisos ni bypass.
+- [C] Sin conector Render disponible. Inventario de interfaz devolvió navegador sin host disponible (The browser access host is unavailable) y ventana Chrome titulada con el servicio aislado. Lectura de esa ventana mediante cua.getApp rechazada: Computer Use was not approved to use Google Chrome. No se leyó el panel, no se navegó ni se cambió configuración.
+- [C] Detención antes de commit/push/despliegue porque no se pudo verificar recuperabilidad de 6b8687f ni estado de la rama remota. No nueva versión activa ni módulos remotos verificados. Únicas escrituras: estos tres documentos; archivos candidatos intactos e índice vacío.
+- [H] Requisitos para reanudar: conectividad de esta sesión al remoto GitHub y acceso autorizado al navegador con el panel Render del servicio aislado (host de navegador operativo o autorización de Chrome). No se requieren contraseñas por chat. Recuperabilidad, Auto-Deploy Off y comando actuales pendientes de lectura efectiva; autorizaciones concedidas se conservan.
+- [C] Producción, servidor 3929, base recuperada, datos y migraciones intactos. Sin secretos mostrados/guardados ni ampliación del alcance.
+
+## 2026-12-07 — Migraciones aplicadas; publicación del candidato propuesta
+- [U] JSON remoto recibido: APPLIED_4_MIGRATIONS, stage=complete, preflight=PASSED, records=PRESERVED, permissions=PASSED, migration=004-weekly-menu-storage.sql, tablesCompared=18. No repetir aplicación. Evidencia aportada por el usuario, no nueva verificación remota del agente.
+- [C] Rama local pilot/isolated-activation, HEAD 6b8687f600d20ed9117d123feec90008a97058b5 e índice vacío. Revisados cambios de composición, interfaz, catálogo, empaquetado y pruebas relacionadas sin ejecutarlas.
+- [C] Preparadas deployment/NUTRITION_RELEASE_20261207.md y nutrition-release-20261207.files.txt bajo pilot-backend: lista cerrada de 51 rutas (38 aplicación/catálogo, 5 pruebas, 8 empaquetado/configuración/procedencia/documentación). Excluidos respaldos, secretos, previews/herramientas locales, SQL y ejecutores de migración; archivos excluidos conservados. Dockerfile intacto.
+- [C] Propuesta separa commit exacto, push normal de la rama y despliegue manual solo de twogramms-preprod-test; ninguno ejecutado. Nuevo comando node server/isolated-pilot.cjs --nutrition-pilot. Regreso propuesto al SHA anterior con node server/isolated-pilot.cjs, conservando migraciones y datos; disponibilidad de versión recuperable por verificar antes de desplegar.
+- [C] Se reutiliza evidencia aprobada de imagen, composición, opciones CLI, adaptador y ensayos 15/15 y 5/5; sin repetir pruebas ni migraciones. Estado actual de Git remoto y Render no consultado. Producción, 3929 y base recuperada intactos.
+- [H] Pendientes autorización concreta de commit/push/despliegue, comprobaciones actuales previas a esas escrituras y aceptación remota posterior. No declarar el piloto listo para clientes por el resultado de migraciones.
+
+## 2026-12-07 — Coincidencia remota de columnas y reanudación autorizada
+- [U] Recibido JSON COLUMNS_MATCH, stage=complete, readOnly=true, tablesCompared=17, differences=[] de la ejecución manual. Usuario autoriza retomar las cuatro migraciones mediante el ejecutor corregido y solicita únicamente el bloque PowerShell privado.
+- [C] Lectura focalizada confirma COLUMN_METADATA_SQL con alias explícito, uso en preflight, transacción exterior única, locks, conservación de registros, verificación de objetos/permisos antes del commit y rollback ante errores previos al commit. Sin modificaciones al ejecutor ni SQL.
+- [C] No ejecutadas pruebas locales, consultas remotas ni migraciones en esta entrega; solo continuidad y bloque privado. Sin secretos mostrados/guardados, Render, producción, 3929/base recuperada, commit/push o despliegue.
+- [H] Pendiente JSON del aplicador para acreditar aplicación. La coincidencia de columnas no sustituye los demás controles del preflight ni la verificación precommit; todos se conservan.
+
+## 2026-12-07 — Comprobación manual exclusiva de columnas en lectura
+- [U] Solicita un bloque PowerShell con contraseña privada para comparar columnas remotas, sin migraciones, permisos, datos, esquema ni repetición de pruebas locales aprobadas.
+- [C] Preparado check-remote-columns-readonly.cjs: reutiliza TARGET, COLUMN_METADATA_SQL corregida y lectura offline del respaldo aprobado. Importar el módulo no ejecuta su entrada de migración; no invoca loadPackage, preflight ni execute.
+- [C] Conexión TLS con CA existente y contraseña solo en memoria/stdin. Configura default_transaction_read_only al conectar y transacción REPEATABLE READ READ ONLY, verifica identidad y modo de lectura; consulta exclusivamente catálogos para comparar las columnas de las 17 tablas originales. Termina con ROLLBACK; sin DDL/DML ni registros de aplicación.
+- [C] Salida única JSON: COLUMNS_MATCH, COLUMNS_MISMATCH con metadatos esperados/observados, o BLOCKED_OR_FAILED con motivo sanitizado. No escribe reportes ni secretos. No necesita Docker: pg_restore nativo únicamente lee el archivo existente, sin exportación ni restauración.
+- [C] node --check del nuevo archivo aprobado; no ejecutadas suites previas ni comprobación remota. Sin intentos fallidos nuevos. Aplicador y cuatro SQL sin cambios en esta preparación.
+- [H] Pendiente ejecución privada del bloque y recepción del JSON. La aplicación de migraciones sigue detenida.
+
+## 2026-12-07 — Corregir el alias, conservar la comparación estricta
+- [U] Aplicación suspendida para diagnosticar DEPENDENCY_COLUMNS_CHANGED; no reintentar migraciones.
+- [C] PostgreSQL interpreta NOTNULL como operador; usar attnotnull AS "notnull" conserva el booleano real y el nombre de campo esperado. No cambiar comparador, valores esperados, esquema remoto ni cuatro SQL para hacer pasar el control.
+- [C] Regresión específica contra metadatos del esquema aprobado en PostgreSQL aislado: igualdad tras corregir alias y desigualdad ante columna anulable. Solo 1/1 prueba nueva, sin repetir suites aprobadas.
+- [C] Distinguir reproducción local de observación remota: JSON aportado informa fallo/rollback, pero no incluye columnas remotas; acceso Docker rechazado y catálogo remoto no consultado.
+- [H] Verificación siguiente limitada a lectura de columnas remotas; aplicación permanece detenida.
+
+## 2026-12-07 — Entrada privada y aplicación transaccional sin nueva exportación
+- [U] Mantener la autorización de las cuatro migraciones; preparar ejecutor específico y bloque PowerShell privado, sin solicitar secretos por chat ni escribirlos en archivos/argumentos.
+- [C] Ejecutor usa pg existente y CA pública para conexión TLS al Session Pooler fijo; no ejecuta el script de respaldo. Solo inspecciona offline el esquema del archivo aprobado mediante pg_restore. No conecta ni modifica contenedores, bases restauradas o base recuperada.
+- [C] Detenerse ante diferencias del manifiesto, respaldo, destino, dependencias o candidatos preexistentes. Adquirir locks de tablas del piloto dentro de una sola transacción y verificar registros/permisos antes del único COMMIT. Quitar únicamente los delimitadores transaccionales externos en memoria, como en el ensayo aprobado; conservar archivos SQL originales.
+- [C] Emitir exclusivamente JSON agregado con estado, etapa y motivo sanitizado; no guardar reportes automáticamente ni imprimir errores SQL originales. Si se pierde la respuesta al COMMIT, declarar resultado incierto y no reintentar automáticamente. Autorización no incluye ampliar permisos o resolver discrepancias alterando SQL.
+- [H] Aplicación y verificaciones remotas aún pendientes de ejecución manual; pruebas del ejecutor con dobles no acreditan resultados remotos.
+
+## 2026-12-06 — Aplicación autorizada; detenida por falta de acceso protegido
+- [U] Autorizada exclusivamente la aplicación de las cuatro migraciones existentes de remote-integration-20261201 a fadbkbdbpuoekolfcbjm, en una transacción, con parada al primer error y comprobación previa al commit de conservación y permisos. Reutilizar respaldo aprobado; no modificar SQL ni ampliar permisos. Excluidos producción, 3929, base recuperada, Render, commit/push y despliegue.
+- [C] Manifiesto apunta al proyecto autorizado y contiene exactamente cuatro archivos; sus cuatro SHA-256 coinciden. Archivos SQL y manifiesto intactos. Verificación solicitada para esta aplicación; sin repetir pruebas funcionales.
+- [C] Respaldo aprobado presente: database.dump de 526811 bytes, roles.sql de 6210 bytes e informe de restauración. Informe de comparación existente PASSED_LOCAL_RESTORE_DATA_COMPARISON: 57 tablas, 334 filas y tres secuencias. No reexportado ni restaurado nuevamente; no accedidas bases locales.
+- [C] Sin conector Supabase disponible en las herramientas de esta sesión. Comprobada únicamente presencia, sin revelar valores: variables PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD/PGPASSFILE/PGSERVICE/PGSERVICEFILE/DATABASE_URL/PILOT_DATABASE_URL/PILOT_DB_PASSWORD ausentes, al igual que pgpass.conf y .pg_service.conf en ubicación estándar APPDATA/postgresql.
+- [C] Detención antes de conectar: cero SQL remoto y cero migraciones aplicadas. Destino efectivo, dependencias actuales, conservación y permisos remotos no verificados. No se intentó autenticación sin credencial ni se repitieron pruebas TLS fallidas. Primera salida de comprobaciones PowerShell ocultó campos por formato tabular; se emitió JSON para obtener resultados legibles, sin discrepancias.
+- [H] Requisito mínimo para reanudar: acceso PostgreSQL administrativo al proyecto autorizado mediante canal local protegido, con secreto solo en memoria/entrada privada, nunca por chat ni guardado. Después verificar destino y dependencias antes de cualquier escritura; la autorización de estas cuatro migraciones permanece vigente.
+
+
+## 2026-12-06 — Separar autorización de migración y despliegue
+- [C] Configuración Render identificada por capturas: conservar commit 6b8687f y comando actual como referencia; Auto-Deploy permanece Off. Rollback visible no equivale a recuperación operativa probada.
+- [C] Solicitud siguiente limitada a cuatro migraciones existentes en Supabase de prueba, condicionada a verificación previa del destino/dependencias y conservación de datos. AGENTS.md apartado 8 exige autorización específica antes de modificar Supabase/SQL. Publicación/despliegue no incluidos.
+
+## 2026-12-06 — Candidato construido y flujo delegado al usuario
+- [U] Usuario solicita minimizar tokens y recibir instrucciones breves para ejecutar en Codex y devolver resultados.
+- [C] Imagen local twogramms-nutrition-candidate:20261206 construida; prueba de empaquetado aprobada con módulos disponibles, usuario no root, credenciales ficticias y contenedor sin red/puertos. No publicada ni desplegada.
+- [C] Cuatro migraciones aplicadas bajo SET LOCAL ROLE postgres en copia completa con permisos originales, sin grants suplementarios; ROLLBACK completado y cero tablas candidatas restantes. Primer intento no llegó a SQL por BOM del manifiesto; corregida lectura en memoria, archivo intacto.
+- [C] Panel Render del navegador integrado exige inicio de sesión. Versión desplegada/rollback concreto pendientes de verificar; no autorización de aplicación remota ni commit/push.
+- [H] Próxima instrucción breve para Codex: consultar únicamente versión/commit y comando actuales de twogramms-preprod-test en Render, sin cambios ni lectura de secretos. No repetir comprobaciones locales.
+
+## 2026-12-06 — Recuperar identidad bootstrap sin alterar permisos
+- [C] Resolver GRANTED BY usando identidad bootstrap supabase_admin en cluster nuevo, no reescribiendo otorgantes ni ampliando permisos. Única exclusión en flujo: CREATE ROLE ya ejecutado por initdb; atributos y concesiones originales aplicados íntegros.
+- [C] Restauración local y comparación exacta de filas/secuencias aprobadas. Esta evidencia valida el archivo recibido, no el estado remoto posterior ni Storage/configuración externa. No extrapolar a seguridad Auth remota.
+
+## 2026-12-06 — Conservar respaldo y detener restauración en permisos
+- [C] Ensayo sobre contenedor independiente sin red/puertos; no restaurar encima de contenedores ni bases existentes. Exportación y roles originales se conservan sin modificaciones.
+- [C] Ante fallo al restaurar GRANT como supabase_admin, detenerse y conservar informe; no eliminar permisos, políticas o extensiones para forzar resultado. El respaldo exportado aún no tiene restauración validada.
+
+## 2026-12-06 — Reintento de respaldo tras evidencia TLS nueva
+- [C] Resuelta la condición previa TLS con certificado específico. Procede el bloque manual existente, manteniendo contraseña fuera del chat y de archivos. No declarar respaldo aprobado antes de exportación y restauración verificadas.
+
+## 2026-12-06 — Certificado específico sin confianza global
+- [C] Usar exclusivamente la CA pública proporcionada para cada proceso de exportación; no modificar almacén global de confianza ni configuración del servidor. Mantener verify-full y validación de nombre de host.
+- [C] No pedir otra entrada de contraseña hasta comprobar TLS; detenerse ante motor Docker no disponible, sin reiniciar servidores ni bases protegidas.
+
+## 2026-12-04 — Mantener validación TLS
+- [C] No sustituir verify-full por require ni deshabilitar SSL. Obtener certificado CA del proyecto desde panel oficial; no confiar automáticamente en certificados capturados del servidor.
+
+## 2026-12-04 — Entrada privada y alcance del respaldo
+- [C] Un único bloque manual carga el script preparado y solicita contraseña mediante Read-Host seguro; no cambiar política de ejecución ni solicitar secretos en chat. No guardar contraseña ni añadirla a argumentos Docker.
+- [C] Exportar archivo lógico custom y roles sin passwords. No certificar copia completa del servicio: objetos Storage y configuración externa/Auth no quedan cubiertos. Restauración local independiente pendiente tras exportación satisfactoria.
+
+## 2026-12-04 — Respaldo manual sin plan de pago
+- [U] Sin contratación de plan de pago. Autorizada preparación/obtención de respaldo manual del proyecto de prueba, sin escrituras remotas.
+- [C] Reutilizar pg_dump instalado; no cambiar contraseña, permisos ni intentar conexiones con credenciales supuestas. Obtener parámetros no secretos del panel Connect; respaldo aún no ejecutado. Un respaldo lógico no cubre por sí solo archivos Storage ni configuración externa de Auth.
+
+## 2026-12-04 — Continuar verificación sin aplicación prematura
+- [C] Verificación pública acotada no sustituye identidad de conexión efectiva ni respaldo. Mantener paquete sin aplicar hasta cerrar esas condiciones; pedir únicamente acceso al panel para continuar revisión, no interpretación técnica del documento al usuario.
+
+## 2026-12-04 — Activación explícita y requisitos de entrega
+- [C] Usar --nutrition-pilot únicamente en el servicio aislado, después de migración autorizada. Reutilizar composición, cuatro migraciones y plantilla existentes; rechazar opciones CLI desconocidas. No activar por defecto ni modificar SQL.
+- [C] ACTIVACION_PILOTO.md define aceptación remota y recuperación conservando datos. La preparación no autoriza escrituras/despliegue ni sustituye respaldo completo. No declarar piloto listo por pasar pruebas locales.
+
+## 2026-12-04 — Preparar conexión sin activación implícita
+- [C] Reutilizar servicios existentes mediante opción explícita nutritionPilot en prepareIsolatedPilot; exigir booleano y conservar false por defecto. No cambiar SQL, permisos, producción ni servidor 3929.
+- [C] Prueba nueva limitada a composición del candidato; no repetir suites nutricionales ni ensayo de migraciones aprobados. Activación remota sigue pendiente y separada.
+
+## 2026-12-03 — Siguiente paso local: conexiones independientes
+- [U] Continuar con el siguiente paso pendiente.
+- [C] Cerrada la brecha de persistencia confirmada y concurrencia física del adaptador, usando base adicional en el contenedor de ensayo; no repetir la matriz funcional/RLS ya aprobada ni habilitar remoto.
+- [C] Reutilizar las cuatro migraciones y generador existentes únicamente para preparar esa base. Conservar la base de validación original y retener el nuevo ensayo sin DROP/DELETE. Rol servidor local sin login/superusuario/BYPASSRLS; preparación administrativa separada de conexiones de servicio con session authorization limitada.
+- [C] No extrapolar la prueba de reconexión de base de datos a sesiones de Supabase Auth, persistencia tras reinicio físico o reversión de un despliegue real. Esos límites quedan explícitos antes de cualquier etapa remota.
+
+## 2026-12-03 — Ensayo local aprobado: 15 comprobaciones y rollback completo
+- [U] Continuar autónomamente con el ajuste mínimo del ensayo local ya autorizado; no solicitar aprobación de detalles técnicos cubiertos por el alcance.
+- [C] Consulta dirigida confirmó auth.users propiedad de supabase_admin; postgres no es superusuario. Corregido solo el usuario de conexión/preparación del runner a supabase_admin y su aserción de identidad. RPC de fixture conserva postgres; servicios usan pilot_diary_server; pruebas RLS/ACL conservan roles limitados. Sin conceder permisos permanentes ni modificar SQL candidatos, reglas funcionales o servicios.
+- [C] rehearse-restored.cjs: 15/15 comprobaciones aprobadas. Cuatro migraciones aplicadas tentativamente; fallo forzado y rollback del paquete; conservación exacta de fixtures previos; perfiles/inventario/revisiones; menú SQL con recarga, CAS/replay y sin consumo accidental; aislamiento mismo/otro gimnasio; RLS/ACL; vínculo histórico de Diario; revocación y sesión inválida.
+- [C] Rollback final verificado: tablas candidatas ausentes y nueve tablas originales iguales al inicio. Informe local-backups/restored-rehearsal-1796335879821.json, PASSED_LOCAL_REHEARSAL_ROLLED_BACK. Credencial local solo en memoria/stdin, no mostrada ni guardada. Ninguna migración instalada permanentemente.
+- [C] Actualizada guía de ejecución. Superusuario exclusivamente para preparar ensayo desechable, nunca credencial de aplicación. Permanecen limitaciones: dump solo esquema/ACL incompletas, identidades ficticias sin Auth remoto, sin concurrencia física ni reversión posdespliegue. Sin auditorías/suites anteriores, Supabase remoto, Render, reinicios, commit o despliegue.
+
+## 2026-12-03 — Ensayo de restauración detenido en auth.users
+- [U] Autorizado continuar en twogramms-piloto-limpio desde el bloqueo existente, sin repetir auditorías ni funcionalidades validadas.
+- [C] Acceso Docker disponible mediante ejecución autorizada. Contenedor twogramms-restore-test activo; consulta con supabase_admin confirmó twogramms_validation y nueve tablas public. No se repitió restauración ni verificación de hashes.
+- [C] Ejecutado únicamente rehearse-restored.cjs contra 127.0.0.1:55432 usando la credencial local del contenedor en memoria/stdin, sin mostrarla ni guardarla. Conexión postgres completada; creación de primera identidad sintética falló con 42501: permission denied for table users (auth.users). Cero comprobaciones completas y cuatro migraciones todavía no aplicadas.
+- [C] Informe local-backups/restored-rehearsal-1796335687922.json: rollbackOnFailure=true, originalRowsPreserved=true; las nueve tablas originales estaban vacías. Roles/grants temporales del intento revertidos con la transacción. El exit code del bloque PowerShell fue 0; el informe registra BLOCKED_OR_FAILED y es la evidencia de resultado.
+- [C] Detención sin cambiar permisos ni el ejecutor para forzar el ensayo. Pendiente autorizar ajuste mínimo del acceso de preparación de identidades ficticias, manteniendo pruebas bajo roles limitados. Sin cambios remotos, servidores, funcionalidades, commit o despliegue.
+
+## 2026-12-01 — Adaptador optativo y ensayo sobre restauración existente
+- [U] Retomar adaptador y cuatro migraciones sobre restauración manual existente; si Codex no puede acceder, entregar un único bloque PowerShell. Mantener todo local y no repetir pruebas/hashes/restauración.
+- [C] Reutilizar weeklyMenuHandler y generador/selector existentes; añadir puerto de almacenamiento SQL y opción weeklyMenus desactivada por defecto. No sustituir contratos nutricionales ni activar automáticamente el lanzador aislado. JSONB requiere comparación canónica, no comparación del orden de claves.
+- [C] Selecciones SQL exigen baseRevision conocida por la vista; rechazar conflicto en lugar de sobrescribir opciones de otra sesión. Conservar operationId/payload para reintento explícito en el adaptador; recargar snapshot idéntico no añade versión. No modificar Diario desde el selector.
+- [C] Ensayo manual en destino fijo local: cuatro cuerpos SQL bajo una transacción exterior, fallo forzado/rollback del paquete, casos de integración y rollback final de toda la ejecución. No deja instalación permanente ni registros de prueba. No usar DROP/DELETE para revertir.
+- [C] Por exportación sin todos los permisos, los roles faltantes y grants mínimos del ensayo se declaran complementos locales temporales, no reproducción certificada de ACL remotas. Prueba RLS separada de ACL en savepoint; no eliminar políticas ni desactivar RLS. Identidades ficticias verificadas en memoria no certifican Supabase Auth.
+
+## 2026-12-01 — Detención por acceso a Docker
+- [U] Reutilizar paquete y exportación ya verificados, no repetir integridad/auditorías y detenerse ante otro impedimento.
+- [C] La disponibilidad del motor comunicada por el usuario no equivale a acceso desde la sesión del agente. Ante denegación de la API Docker se detuvo el trabajo, sin modificar ACL, configuración o políticas para sortearla y sin usar una restauración parcial como sustituto.
+- [C] Reanudar desde la selección de imagen/contenedor cuando esta sesión tenga acceso autorizado a Docker; conservar la evidencia de integridad previa y el alcance exclusivamente local.
+
+## 2026-12-01 — Alcance de la exportación de esquema
+- [U] Ensayar exclusivamente en restauración local independiente usando exportación de esquema aportada, sin registros ni todos los permisos; preservar Supabase, producción, 3929 y base recuperada.
+- [C] Registrar procedencia como aportada por el usuario y SHA-256 como calculado localmente. No afirmar autenticidad remota ni respaldo completo. Preservar bytes originales y registrar cualquier adaptación de restauración.
+- [C] Primer runner elimina únicamente directivas cliente psql restrict/unrestrict para PGlite, conservando SQL del servidor y ejecutándolo en transacción. Al faltar extensión, rollback completo; no sustituir funciones/políticas por dobles ni saltarse objetos para acreditar compatibilidad.
+- [C] Runner nativo conserva el dump íntegro y se limita a un clúster nuevo en localhost con directorio propio; su ejecución fue bloqueada por política PowerShell. No se alteró esa política. Adaptador y ensayos del paquete siguen pendientes de restauración satisfactoria; no hay autorización ni acción remota derivada de este trabajo.
+
+## 2026-12-01 — No sustituir restauración del piloto por demo
+- [U] Si falta una restauración adecuada para el ensayo integral, informar del impedimento sin improvisar; mantener remoto en solo lectura y preservar 3929/base recuperada.
+- [C] Snapshot local con SHA-256 correcto prueba integridad del archivo de demo, no equivalencia con el esquema remoto. No utilizar transfer-3927 ni la base recuperada como sustitutos acreditados del piloto; no reconstruir otro fixture para declarar satisfecho el ensayo solicitado.
+- [C] Trabajo detenido antes del adaptador y las migraciones por esa precondición. Ensayo reducido previo sigue siendo evidencia local únicamente; validación integral con dos gimnasios y comprobaciones con Auth real permanecen pendientes. No autoriza aplicación remota.
+
+## 2026-12-01 — Preparación local y acceso remoto de solo lectura
+- [U] Autorizada preparación local de migraciones incrementales, respaldo, reversión/RLS y validación ficticia para cuatro módulos; no ejecución remota, producción, reconstrucción funcional ni repetición de pruebas aprobadas. Preservar 3929 y base recuperada.
+- [C] Reutilizados candidatos SQL de perfiles/historial, inventario y revisiones por copia byte a byte. Añadido solo contrato nuevo de snapshots semanales; pendiente adaptador al generador/selector existente. Sin ampliar grants del navegador ni cambiar políticas del Diario.
+- [C] Tablas nuevas privadas con RLS forzado y denegación predeterminada; funciones de servicio con autorización explícita y EXECUTE solo del rol servidor. Backend debe verificar Auth antes de suministrar actor; RLS por sí solo no certifica las funciones SECURITY DEFINER.
+- [C] Reversión preparada como rollback transaccional antes de commit o retirada de composición nueva después, conservando datos. No DROP ni backfill histórico inventado; respaldo debe restaurarse en destino desechable antes de cualquier futura aplicación. Paquete no conectado a despliegue ni manifiesto histórico.
+
+## 2026-11-30 — Condición previa para integración remota
+- [U] Autoriza integrar los cuatro módulos nutricionales con el entorno aislado y datos ficticios, conservando arquitectura, seguridad y reglas; prohíbe modificar producción, 3929 o base recuperada y exige detenerse si no se verifica aislamiento.
+- [C] Un nombre de preproducción y los controles del lanzador local no se consideran prueba del estado remoto actual. Sin acceso autenticado confirmado, se detuvo la integración antes de escrituras; no se habilitaron opciones ni ejecutaron migraciones, altas, cambios de permisos o despliegues.
+- [C] No afirmar aislamiento RLS, persistencia real ni módulos conectados basándose en las pruebas locales previas. Siguiente requisito: acceso autenticado y verificación del entorno aislado. Descubierto plugin Supabase disponible, no instalado; sugerencia no equivale a instalación/conexión.
+
+## 2026-11-30 — Intercambiabilidad y continuidad visual en Mi menú
+- [U] Ajustar cantidades al cambiar opciones para mantener kcal y P/C/G dentro de ±10 %, conservar scroll/orden/detalles y actualizar sin reconstruir la interfaz; comprobar las 81 combinaciones y preservar Diario, 3929 y base recuperada.
+- [C] Reutilizar el fitter y el recetario existentes, sin cambiar nutrientes ni conversiones. Mantener alternativas/IDs/orden originales y separar cantidades calculadas en selected. Cada petición parte de las alternativas base y de referencias culinarias originales, evitando dependencia del recorrido de clicks o crecimiento de cantidades por recargas.
+- [C] Puede ajustar las cantidades de las cuatro comidas, sin sustituir las recetas elegidas. Rango discreto 0.5–2 veces referencia, pasos de 0.25 del factor, redondeo a gramos enteros o cuartos de pieza; verduras sin pesar intactas. La búsqueda se limita a ocho mejoras de una receta y no garantiza solución global para cualquier combinación/prescripción.
+- [C] Sustituida la decisión de READY fuera de tolerancia: combinación no resuelta se guarda con SELECTION_UNRESOLVED, mensaje explícito de no aprobada y selección habilitada; no ofrece el botón de consumo de esa combinación. Se puede volver a cambiar opciones. Sin ajuste automático de consumos existentes.
+- [C] Actualizar únicamente nodos afectados de la vista semanal al elegir; mantener detalles, tarjetas y scroll. Si cambian insumos/estructura o se invalida sesión, siguen aplicándose las protecciones existentes. Un formulario de consumo cuyas cantidades cambien se retira para no confirmar cantidades obsoletas.
+- [C] Enlace de prueba usa copia de archivos del menú semanal y lecturas HTTP de la demo 61191. No requiere reiniciar servidores ni tocar bases o SQL; el resultado de las 81 combinaciones no acredita otras prescripciones ni despliegue para clientes reales.
+
+## 2026-11-30 — Conservar posición y numeración semanal
+- [U] Corregir exclusivamente el orden visual: selección y recarga no deben mover las tres opciones.
+- [C] La UI semanal utiliza directamente el orden persistido de meal.options; no necesita almacenamiento nuevo ni cambios en backend o algoritmo. La presentación provisional anterior queda intacta. Se reutiliza el proxy visual local para servir el asset corregido sin reiniciar servidores ni cambiar datos.
+
+## 2026-11-30 — Elección semanal con advertencia, sin rechazo
+- [U] Corregir exclusivamente «Elegir esta opción»: cambiar selección y total, conservar al recargar, advertir fuera del 10 % y no registrar consumo; preservar 3929/base recuperada.
+- [C] Esta solicitud sustituye la decisión previa de rechazar combinaciones fuera de tolerancia. Se conserva la elección en los archivos semanales existentes y se recalcula notice al consultar o elegir. READY sigue indicando menú generado con cobertura; la combinación elegida puede requerir ajuste y se comunica con advertencia explícita. No cambian la tolerancia ni el generador inicial.
+- [C] Diario continúa requiriendo su acción explícita separada. La corrección se valida en la instancia semanal independiente, sin modificar la composición antigua de 3929.
+
+## 2026-11-30 — Menú semanal con validación nutricional y conservación local
+- [U] Iniciar generador semanal en entorno independiente, con macros del coach, inventario, tres opciones por comida, favoritos, ES/EN, tolerancia de 10 %, reglas de pesaje y VEGETABLE_ZERO. No modificar Mi plan, Mis alimentos, Diario, servidor 3929 ni base recuperada.
+- [C] Tolerancia de menú interpretada como ±10 % diario para kcal y cada macro; cero prescrito no admite aporte positivo. No cambia adherencia de Diario (5/5/10/10). Se comprueba combinación elegida, nunca suma de alternativas. Las combinaciones incompatibles no sustituyen la elección guardada.
+- [C] Reutilizar recetas y cálculo de porciones existentes; buscar cantidades culinarias acotadas sin inventar datos nutricionales. Tres opciones distintas por receta, incluyendo colación; si la cobertura o el ajuste no alcanzan, informar insuficiencia y no guardar como válido.
+- [C] Primera versión mantiene un patrón diario de cuatro comidas para toda la semana, explícito en UI. Archivos separados por actor/gimnasio/cliente/semana conservan snapshots y elecciones; operaciones serializadas y reemplazo de archivo temporal. Persistencia solo local optativa, no almacenamiento remoto nuevo ni SQL.
+- [C] Macro prescrito por coach obligatorio solo en esta modalidad semanal. Al cambiar objetivo o retirar ingredientes/versión, bloquear menú como vigente sin borrar versión anterior. Generación siguiente semana usa entradas actuales; regeneración manual dentro de semana queda pendiente.
+- [C] Generador antiguo de Nutrika no se declara solución culinaria definitiva. Esta ampliación conserva limitaciones de cobertura y alimentos personales sin receta; no modifica registro explícito existente del consumo ni genera consumos automáticamente.
+
+## 2026-11-30 — Selección múltiple sin reconstruir inventario
+- [U] Minimizar esfuerzo con buscador superior, categorías, casillas persistentes entre filtros, botón de alta conjunta e iconos accesibles; conservar inventario, alimentos personales, ES/EN y aislamiento.
+- [C] Las categorías usan exclusivamente category existente; sin categoría reconocida se muestra Otros y personales. Nombres abreviados solo visualmente, preservando nombre completo, fuente y nutrientes en detalle/snapshot.
+- [C] Selecciones de casillas son borrador en memoria para el cliente/gimnasio actual; no equivalen a consumo ni a persistencia hasta confirmar. Borrador se conserva entre búsquedas/categorías/idiomas y se elimina al limpiar sesión o cambiar scope. Se evitan duplicados por alimento en altas nuevas; no se retiran selecciones anteriores automáticamente.
+- [C] Alta conjunta compone operaciones ADD existentes, con relectura, revisiones y recuperación parcial; no introduce endpoint ni transacción batch. Se conserva éxito confirmado y se consulta estado antes de reintentar un resultado desconocido.
+- [C] No reemplazar la base recuperada ni reiniciar procesos de persistencia sin un procedimiento controlado solo para visualizar este cambio. Sin cambios en SQL, backend, Diario, menú ni reglas nutricionales.
+
+## 2026-11-29 — Integración optativa del recorrido autenticado
+- [U] Continuar con el siguiente paso usando los documentos de continuidad como referencia.
+- [C] Preparar la composición local reutilizando Auth, servicios, UI y restricciones existentes; no publicar la demo persistente. clientJourney=false por defecto, y la activación requiere también activate:true en prepareComplexServer. No se alteró el lanzador remoto ni se aplicaron candidatos SQL.
+- [C] Selección de cliente/gimnasio única para todos los módulos. Los clientes no necesitan aprobación para inventario ni objetivos INITIAL; el coach usa el editor/revisión ya existentes. Cerrar sesión o perder autorización cancela lecturas y retira datos de la vista. No cambiar fórmulas, historial ni decisiones nutricionales.
+- [C] El alcance aprobado en esta continuación se ejecutó localmente. Las pruebas con dobles verifican composición y protección de la interfaz, no sustituyen prueba de acceso real ni de aislamiento en el entorno de destino. No se afirma traducción completa del onboarding por tener módulos ES/EN.
+- [H] Antes del piloto real se necesita comprobar el entorno aislado, resolver las traducciones heredadas de acceso/alta y validar dos gimnasios con cuentas de prueba. Cualquier instalación de SQL, cambio remoto o despliegue requiere autorización concreta; no inferirla de esta continuación.
+
+## 2026-11-29 — Prioridad de entrega y reconciliación
+- [U] Destino del proyecto: clientes propios en español y otros gimnasios en inglés, conservando funcionalidades ya construidas.
+- [C] El repositorio compartido y evidencia reciente prevalecen sobre respuestas antiguas de chats. Corte por tokens dejó el estado de restauración sin documentar; 3929 ya usa almacenamiento recuperado y ofrece perfil/objetivos/inventario. No volver a pedir captura ni crear otra base vacía para continuar.
+- [H] Propuesta de siguiente etapa: una versión candidata y un recorrido de piloto definidos, integración de módulos actuales con autenticación/persistencia reales existentes, luego validación específica de dos gimnasios, cliente/coach y ES/EN. No seguir ampliando pantallas ni reconstruir módulos para sustituir esta integración.
+- [C] La vista local con sesiones ficticias no debe publicarse como acceso real ni confundirse con validación remota. Menú provisional sigue limitado; persistencia de selección y cobertura culinaria no quedan resueltas por esta revisión. Ninguna autorización nueva para Supabase, Render, migraciones, commit, push o despliegue se infiere de la solicitud de diagnóstico.
+
+## 2026-11-27 — Registros anteriores localizados tras cambio de URL
+- [U] Usuario reporta registros desaparecidos al cerrar pestañas y abrir 3929.
+- [C] Consultas de solo lectura confirman que 3929 está vacío y separado. 3925 conserva perfil, 15 seleccionados y 1 día de consumo; 3927 conserva perfil, 8 seleccionados, 1 día de consumo, 3 pesos y 2 días de hábitos en el periodo consultado 2026-10-28 a 2026-11-27. No hubo borrado comprobado. Vista anterior accesible mediante 3928.
+- [C] Respaldados snapshots API de perfil/objetivos, inventario, seguimiento del periodo y evaluaciones disponibles en pilot-backend/backups/recovered-preview-1795820318131, con hashes SHA-256 y sin tokens. Son snapshots de lectura, no un dump completo ni una migración restaurable garantizada. 3925 no ofrece la API de evaluaciones; ausencia registrada.
+- [C] Sin reinicios ni cambios de registros, SQL o servicios. Pendiente trasladar datos a persistencia con conservación verificable de identidades, versiones e historial; no indicar que ya se trasladaron ni pedir al usuario volver a capturarlos.
+
+## 2026-11-27 — Persistencia local de demostración
+- [U] Autorizado almacenamiento local que sobreviva al reinicio.
+- [C] Añadir opción explícita storageDirectory a la composición local. Por defecto continúa en memoria para las pruebas existentes. Nuevo launcher fijo a localhost:3929 y ruta local separada, sin variables de entorno remotas.
+- [C] Reutilizar exactamente el esquema candidato existente; no migrar ni copiar automáticamente las bases en memoria del usuario. Una base incompleta se detiene para revisión; nunca borrar/resembrar silenciosamente. Fixture guarda solo identificadores ficticios; tokens nuevos por proceso, no persistidos.
+- [C] No presentar persistencia local como habilitación de producción o acceso seguro para clientes reales. Futuras modificaciones de esquema requieren una estrategia explícita de actualización; el launcher no ejecuta migraciones sobre una base existente.
+
+## 2026-11-27 — Adherencia con objetivos históricos
+- [U] Aprobado continuar desde Diario hacia Progreso y resumen semanal.
+- [C] Reutilizar el resolutor exacto del Diario y las tolerancias existentes del dominio. Cada registro conserva su objetivo; datos/objetivos faltantes y días parciales no se evalúan como incumplimiento. Mostrar cobertura evaluable explícita, sin promediar objetivos de versiones distintas.
+- [C] Integración opcional en componentes de presentación y bootstrap local; contratos y servicios intactos. Las composiciones heredadas sin profiles conservan su comportamiento. Mi plan mantiene current; historial/seguimiento usan los vínculos guardados.
+
+## 2026-11-27 — Objetivo vinculado al registro del Diario
+- [U] Vista del coach aprobada por el usuario.
+- [C] Usar recordTargets y targetHistory ya disponibles, sin SQL, cambios de servicio ni fórmulas. Coincidencia exacta por fecha/revisión/recordId; ausencia o targetId null no se sustituye por current. Para día sin registros, solo hoy muestra el objetivo vigente. No inferir asignaciones históricas a partir de fechas aproximadas.
+- [C] La conexión se limita al Diario local mediante dependencia opcional profiles; composiciones anteriores sin ese contrato conservan su comportamiento. Siguiente conexión pendiente: Progreso del cliente y resumen semanal con objetivos históricos.
+
+## 2026-11-27 — Consulta del coach
+- [U] Habilitar Progreso y Diario del alumno para el coach.
+- [C] Navegación del coach: Mi plan, Diario y Progreso; inventario/menú ocultos solo en esta composición. Cliente conserva cinco pestañas.
+- [C] Reutilizar lectura autorizada de seguimiento sin ampliar permisos de escritura. Consulta de últimos 14 días hasta fecha elegida, cobertura explícita, sin inferir incumplimiento por ausencia. No comparar consumo histórico con la prescripción actual; objetivos/versiones consultables en Mi plan.
+- [C] Capa visual 3928 reutiliza la base de demostración 3927 sin reiniciarla. 3926 mantiene la base previa 3925 y sus registros. Sin SQL, permisos, producción o Git.
+
+## 2026-11-27 — Fases y evaluaciones implementadas en candidato local
+- [U] El sí posterior autoriza el alcance local propuesto para fases y evaluaciones, sustituyendo el bloqueo anterior.
+- [C] Eventos append-only con historial y datos revisados del servidor, sin sobrescribir observaciones ni asignaciones. Inicio requiere confirmación del coach; no se deduce del selector de proyección. Cada evaluación cubre 14 días sin fechas futuras, desde el inicio confirmado y sin solaparse con revisiones previas; se muestra próxima revisión, sin ejecución automática.
+- [C] No se añade un umbral nutricional para decidir por cobertura. Días faltantes/parciales se presentan como tales; el coach reconoce las ausencias y deja motivo. Los registros se vinculan a objetivos históricos cuando existe ese vínculo, nunca al objetivo actual por suposición.
+- [C] ADJUST solo registra un objetivo diferente ya aprobado mediante el editor vigente; no implementa otra ruta de escritura de macros. Si falla guardar la evaluación, la aprobación previa sigue vigente y se puede consultar/reintentar la evaluación. CLOSE conserva objetivos y exige nuevo inicio explícito para otra fase.
+- [C] Nueva demo aislada en 3927 para instalar el candidato sin reiniciar ni mutar 3925/3926. Caso ficticio identificado en pantalla y consola; sin copiar datos del usuario. Sin servicios remotos, Git ni despliegue.
+
+## 2026-11-27 — Alcance necesario para evaluación de cierre
+- [C] Propuesta concreta pendiente de autorización: candidato aditivo local complex-nutrition-reviews.sql para versiones de fase y evaluaciones vinculadas a gimnasio/cliente/objetivo, inicio confirmado por coach, periodo evaluado, referencias a registros observados, decisión y vigencia. Conservar historial inmutable y revisiones; cliente consulta, coach asignado decide con autorización existente.
+- [C] Reutilizar registros de peso/consumo/hábitos y aprobación/versionado actual de macros. Mostrar cobertura y ausencias sin inventar suficiencia clínica. Revisión cada 14 días y cierre manual confirmado; no reiniciar ni activar cambios por calendario. Ajustar debe usar la ruta actual de aprobación, no escribir macros por otra ruta.
+- [C] Alcance solicitado: solo candidato SQL, contratos backend necesarios, UI cliente/coach local y pruebas PGlite desechables de mantener, continuar, cerrar, ajustar, historial, concurrencia e aislamiento. Sin Supabase/Render/producción/Git/despliegue. Esto es diseño pendiente, no implementación autorizada todavía.
+
+## 2026-11-27 — Referencia diaria de reverse en Mi plan
+- [U] Aprobado continuar con presentación del reverse reutilizando Nutrika.
+- [C] La referencia diaria corresponde a cada día de una semana propuesta. Se consulta una semana a la vez; no se muestran fechas ni avances inventados. Objetivos vigentes, menú y Diario no cambian al consultar la proyección.
+- [C] Mantener separadas proyección y fase activa: se requiere estado efectivo confirmado para automatizar seguimiento/ajustes; no se modifican contratos, SQL o reglas nutricionales en esta tarea.
+
+## 2026-11-27 — Selectores claros de hábitos
+- [C] Seleccionar número y significado juntos para evitar interpretación ambigua. Sin valor elegido equivale a sin registro, nunca a cero ni a un nivel por defecto. Escalas del dominio sin cambios.
+
+## 2026-11-27 — Significado de escalas de hábitos
+- [C] Se explica la escala ya definida en domain/tracking/observations.cjs; no se invierte ni redefine el significado de datos históricos. Estrés mide intensidad, no cumplimiento del hábito de manejo de estrés.
+
+## 2026-11-26 — Consumo del menú conectado al Diario
+- [U] Autorizado conectar el consumo efectivo del menú con Diario mediante un botón aparte de seleccionar la comida.
+- [C] Confirmación explícita de fecha y cantidades reales. Se reutilizan comandos, autenticación, historial y cálculos del Diario; no se modifica SQL ni backend. El menú no se contabiliza automáticamente ni se suman todas sus alternativas.
+- [C] Una importación de menú por tiempo/día; edición de lo ya registrado y consumos adicionales permanecen en Diario libre. Guardado secuencial de ingredientes con recuperación segura de parciales, sin afirmar atomicidad de toda la comida.
+
+## 2026-11-26 — Alternativas culinarias visibles
+- [C] Presentar recetas alternativas como tarjetas visibles, separando elección de receta y tamaño de porción. Mostrar 3/3/3+2 cuando hay recetas suficientes; no fabricar opciones ni contar porciones repetidas como variedad.
+- [C] Seleccionar una alternativa por tiempo conserva las otras selecciones y utiliza el cálculo actual del servidor; no suma todas las tarjetas. Con ingredientes insuficientes, declarar opciones disponibles y permitir agregar faltantes.
+- [C] La limitación de cobertura culinaria sigue abierta: mostrar opciones claramente no sustituye ampliar la capacidad del generador para combinar los alimentos del cliente.
+
+## 2026-11-26 — Búsqueda global sin paso adicional
+- [U] El cliente no debe necesitar explicación del coach ni pulsar Catálogo después de escribir un alimento.
+- [C] Buscador global de alimentos disponibles con cambio automático de vista; selección explícita y separación entre inventario y consumo conservadas.
+
+## 2026-11-26 — Lista de alimentos y recuperación del alcance existente
+- [U] La pauta 3 desayunos, 3 comidas, 3 cenas y 2 postres/colaciones pertenece al alcance previo del proyecto; fue reafirmada, no decidida ahora. Elegir una alternativa por tiempo, no sumar todas.
+- [U] El cliente puede registrar alimentos/comidas ajenos al menú; Twogramms compara el consumo real con su meta diaria. Debe presentar la proyección de reverse dieting reutilizando Nutrika. No se solicita volver a explicar el proyecto ni reconstruir esas capacidades.
+- [C] La lista de alimentos mantiene separados selección/inventario y consumo/Diario. El ajuste visual no cambia fórmulas, reglas nutricionales, aprobaciones o datos históricos.
+- [C] Reverse: cálculo original localizado y adaptador existente; conexión diaria real sigue pendiente del estado adecuado, sin inventar fase activa ni modificar contratos sin autorización.
+
+## 2026-11-26 — Legibilidad de alimentos y dirección culinaria
+- [U] Macros orientativos, sin exigir coincidencia exacta. El objetivo de producto es que el cliente seleccione alimentos y Twogramms proponga menús y recetas con criterio culinario; no exigirle elegir todos los ingredientes de una plantilla rígida como solución final.
+- [C] Esta aclaración no define tolerancias numéricas ni autoriza modificar fórmulas o reglas nutricionales. Prioridad posterior: ampliar composición culinaria reutilizando alimentos confirmados.
+- [C] Presentación de alimentos compacta, con referencia y macros visibles; fuente técnica plegada, sin eliminar identidad de corte/preparación.
+
+## 2026-11-26 — Cerrar recorrido del piloto
+- [U] Aceptado objetivo de piloto presentable para el 4 de diciembre de 2026; comunicación breve y trabajo local autónomo por terminal. La fecha es un objetivo de entrega, no evidencia de disponibilidad ni autorización para desplegar.
+- [C] Menú vacío no representa propuesta de cero calorías. Menú parcial muestra subtotal sin compararlo contra todo el día. Agregar ingredientes es una acción explícita por receta; no consumo ni sustitución automática.
+- [C] Para revisar UI sin perder el estado desechable se sirve una capa exclusivamente local en 3926 sobre 3925. Acceso persistente para prospectos e integración remota siguen pendientes de preparación y autorización.
+
+## 2026-11-26 — Reutilizar catálogo confirmado y habilitar menú local
+- [U] Aprobado continuar con más alimentos y generador; priorizar funcionalidades existentes y economía de tokens. Usar terminal para el trabajo restante. Esta autorización posterior sustituye el aplazamiento del generador en entradas anteriores.
+- [C] Los perfiles ya aprobados se conservan con sus nutrientes/versiones; las nuevas entradas se documentan contra fuente oficial sin equiparar cortes, preparaciones o unidades. Sin scraping ni APIs externas en ejecución.
+- [C] Propuesta culinaria independiente del consumo: composición de recetas con ingredientes seleccionados, porciones calculadas por motor existente y objetivos actuales del servidor. Las cantidades orientativas se comparan con los objetivos, sin cambiarlos ni garantizar coincidencia exacta.
+- [C] Primera cobertura: 13 plantillas y cuatro comidas. Alimentos personales y otros alimentos sin plantilla permanecen utilizables en inventario/Diario, pero su integración culinaria sigue pendiente; no se inventan equivalencias. Favoritos solo desempatan propuestas; seleccionar no es consumir.
+- [C] API de lectura derivada, solo composición local; revalida acceso e insumos. No requiere SQL ni almacenamiento de menús nuevo. Persistencia de menús e integración remota quedan fuera de este avance.
+
+## 2026-11-25 — Claridad del catálogo antes de ampliarlo
+- [U] Autorizado continuar tras propuesta de corregir nombres ambiguos y priorizar funcionamiento con ahorro de tokens y orientación a prospectos.
+- [C] Corrección exclusivamente de presentación en Mis alimentos para dos perfiles USDA identificados y versión conocida. Nutrición, fuente e historia intactas. No se usa una sustitución genérica de palabras ni se equiparan cortes o preparaciones.
+- [C] Ampliar catálogo y generador culinario siguen pendientes; esta tarea no habilita servicios remotos ni despliegues. No presentar la vista desechable como producto listo para uso real.
+
+## 2026-11-25 — Continuar desde la revisión visual pendiente
+- [U] Solicitado continuar desde el último estado. [C] Se retomó la revisión visual de Mis alimentos, sin ampliar el alcance al generador ni repetir suites aprobadas. Selecciones existentes observadas en navegador conservadas.
+
+## 2026-11-23 — Inventario local autorizado e independiente del consumo
+- [U] Autorizada implementación del inventario por cliente/gimnasio en SQL candidato, contratos backend y Mis alimentos. No se requieren aprobación del coach ni cambios en calculadora, objetivos o Diario. Sin APIs externas ni acciones remotas/Git.
+- [C] Identidad de selección: gimnasio, cliente, foodId y foodRevision. Se conserva snapshot completo recibido del catálogo autorizado o alimento personal propio. ADD no acepta nutrientes arbitrarios desde el navegador; la misma versión no puede sobrescribirse con otra definición.
+- [C] Retirada lógica: selected=false y favorite=false, conservando snapshot y revisión. Puede volver a seleccionarse la versión disponible; cambios de favorito/selección usan baseRevision para rechazar escrituras obsoletas. No se altera catálogo ni consumo.
+- [C] PERSONAL_PANTRY y validaciones existentes determinan elegibilidad. Alimentos personales pendientes siguen identificados como tales y solo accesibles al cliente propietario en su gimnasio. No se convierten en validados ni compartidos por seleccionarlos.
+- [C] API independiente `/api/inventory` y alta `/api/inventory/personal-foods`; backend reutiliza autorización y creación de alimentos personales existentes. Tabla privada con RLS forzado y ejecución restringida al rol servidor; sin acceso SQL directo del navegador.
+- [C] UI independiente montada solo en composición local. Se cambió el identificador del contenedor local de Mis alimentos para evitar que Diario lo renderice; no se modificó el módulo de Diario. Crear un alimento personal lo deja disponible en catálogo; agregarlo al inventario es una acción explícita separada.
+- [C] Generador culinario pendiente: interfaz futura podrá consumir alimento/version/snapshot/validación y favoritos. No se implementa generación ni se considera definitivo el generador antiguo de Nutrika. PGlite local conserva datos entre recargas, no entre reinicios de esta vista desechable.
+
+## 2026-11-23 — Inventario requiere contrato propio, pendiente de autorización
+- [U] Seleccionar un alimento no equivale a consumirlo; conservar Diario, macros restantes y reglas nutricionales. Inventario sin aprobación del coach. No integrar APIs externas ni considerar el generador antiguo como solución culinaria definitiva.
+- [C] El contrato actual de alimentos personales no almacena selección de catálogo ni favoritos. Se detiene la implementación según la restricción expresa sobre SQL/contratos backend; no se sustituye persistencia autenticada por almacenamiento exclusivo del navegador.
+- [H] Propuesta pendiente de aprobación: SQL candidato aditivo y API separada para leer/agregar/retirar/marcar favoritos del propio inventario, conservando identidad/revisión de alimento y autorización por cliente/gimnasio. Reutilizar catálogo, alta manual y políticas existentes; no borrar definiciones ni afectar consumo al retirar una selección.
+
+## 2026-11-23 — Mi plan principal y autoservicio mediante contrato existente
+- [U] Perfil y objetivos → calculadora de Nutrika → estrategia vertical de cuatro semanas en dos bloques de 14 días → Mis alimentos → Mi menú. Conservar diagnóstico de 7 días, reglas nutricionales, identidad clara y ES/EN; no simular menú ni fases/avances.
+- [C] El contrato INITIAL ya estaba implementado en el candidato local y admitido por transporte/API existentes. Se conecta únicamente desde UI; no requiere cambios de servicios, SQL ni contrato. PROPOSE permite revisar el cálculo; INITIAL guarda los objetivos tras confirmación explícita y sin aprobación del coach. Ajustes posteriores siguen por el flujo del coach.
+- [C] Sustituida la orientación repetitiva de cuatro columnas por línea vertical. La información de objetivo se obtiene de la propuesta vinculada a current, incluyendo INITIAL; sin vínculo no se deduce del último perfil. La guía no representa semanas transcurridas ni activa fases. Se explicita la falta de fase activa e inicio de evaluación en los datos disponibles.
+- [C] Formulario visible antes del cálculo; peso de perfil distinguido de medición diaria. Historial de objetivos se muestra plegado con datos recibidos, sin recalcular ni reescribir versiones. Diario y Progreso no se modifican; su comparación con objetivos históricos continúa pendiente.
+- [C] Botón a la pestaña existente Mis alimentos, acompañado del texto solicitado y aviso explícito de generador de menús pendiente. No se implementan recetas, preferencias ni generación adicional en esta tarea.
+- [U] Autorizados respaldo local, pruebas específicas y actualización de continuidad. Sin SQL, backend, servicios, autenticación, permisos, fórmulas, cambios remotos, commit, push o despliegue.
+
+## 2026-11-21 — Alta inicial y vigencia histórica, candidato local autorizado
+- [U] Autorizados únicamente SQL candidato local y archivos estrictamente necesarios para probar alta inicial sin coach, cambios posteriores, historial e aislamiento en PGlite desechable. Sin Supabase, Render, producción, Git ni despliegue. Sustituye la autorización pendiente registrada en la entrada anterior.
+- [C] Comando INITIAL del servicio de perfiles: calcula con propose/Nutrika original a partir del perfil persistido; no acepta macros ni fechas enviados por el cliente. Solo el propio cliente con membresía y scope puede crear la primera versión si aún no hay objetivos. Bloqueos nutricionales, límites enteros y confirmaciones permanecen vigentes. El mínimo adaptador del servicio permite probar el cálculo autenticado real, sin modificar UI ni transporte.
+- [C] Se reutilizan manual_macro_target_versions y sus guardas existentes. El alta inicial tiene origen CLIENT_CALCULATOR; asignaciones del coach, COACH. La lectura nutricional devuelve versión, fecha de inicio/registro, cadena anterior e historial. Cambios posteriores del coach mantienen la revisión y aprobación existentes y nunca reactivan la versión inicial.
+- [C] Cada nueva revisión de consumo, peso o hábitos queda vinculada al objetivo vigente al guardarse, mediante tabla privada inmutable separada. Se usa la hora de registro del servidor, no la fecha alimentaria elegida. Una corrección crea otra revisión y otro vínculo; la revisión anterior conserva el suyo. Ausencia de objetivo se guarda como null. Registros anteriores a instalar el candidato quedan sin vínculo; no hay relleno retrospectivo ni modificación de sus JSON.
+- [C] Interfaz pendiente: acción de alta inicial, textos/origen INITIAL y uso de recordTargets/targetHistory para comparar registros con su objetivo histórico. Las pantallas actuales aún consultan macros vigentes; no afirmar que la comparación histórica visual ya está conectada.
+
+## 2026-11-21 — Recorrido principal del cliente (implementación parcial)
+- [U] Nuevo recorrido: Mi plan → Mis alimentos → Mi menú → Diario → Progreso. El cliente deberá poder usar objetivos iniciales calculados con Nutrika sin esperar al coach; los ajustes posteriores deberán respetar el historial. Esta intención sustituye el requisito de aprobación para el inicio, pero todavía no está implementada en persistencia.
+- [C] Navegación y vista previa conectadas a los módulos existentes de catálogo, alimentos personales, diario y seguimiento. Mi menú se declara pendiente; no hay generador ni resultados simulados. El resumen diario anterior se conserva dentro de Progreso.
+- [C] El SQL vigente solo asigna objetivos mediante aprobación del coach. Se solicitó autorización específica para modificar el candidato SQL local y probarlo en PGlite; pendiente de respuesta. No se modificaron SQL, permisos, Supabase, Render ni Git.
+- [C] Hasta completar ese contrato, se conserva el flujo anterior de perfil/propuesta/aprobación y la orientación de cuatro semanas con revisiones cada 14 días. No afirmar que el inicio autónomo o la selección histórica de objetivos ya funcionan.
+
+## 2026-11-18 — Orientación del cliente sin fases inventadas
+- [U] Priorizar estado actual y cuatro semanas comprensibles, evaluaciones en bloques de 14 días, fases futuras resumidas y detalle técnico exclusivo del coach.
+- [C] El contrato actual aprueba macros, no registra una fase activa ni el inicio de evaluación. No llamar déficit, reverse, diet break o mantenimiento a una fase activa inferida. Presentar prescripción vigente y objetivo aprobado conocido; pedir confirmar fase/inicio con el coach. La adaptación a fases reales queda pendiente de ese estado explícito, sin cambiar aprobación/SQL en esta tarea.
+- [C] Orientación de cuatro semanas diferenciada entre diagnóstico y objetivos vinculados a la prescripción; revisiones al finalizar cada bloque de 14 días, sin promesas, fechas calculadas o cambios automáticos. La nueva propuesta pendiente nunca sustituye la asignación vigente ni su objetivo vinculado.
+- [C] Perfil/objetivos editables en desplegable del cliente. Tablas y proyecciones técnicas solo para coach; sustituye la decisión anterior que permitía detalle semanal secundario al cliente. ES/EN y componentes responsive existentes conservados.
+
+## 2026-11-17 — Idioma, unidades y fases
+- [U] Recuperar ES/EN y mostrar unidades habituales de EE. UU. en inglés, conservando unidades internas, fórmulas, aprobación y seguridad. Sustituir lista semanal principal del cliente por fases y línea visual; detalle semanal secundario/coach.
+- [C] Extensión de diccionarios existentes mediante `pilot-profile-locale.js`; selector y almacenamiento de idioma existentes. Conversión exclusivamente de presentación: lb ↔ kg, ft/in ↔ cm y conversores preparados L ↔ US fl oz. kcal y g no cambian. Valores no editados conservan precisión interna al cambiar idioma; no se redondean datos guardados para mostrarlos.
+- [C] Tarjeta inicial usa exactamente macros aprobados/candidatos, según estado. Fases futuras siguen siendo propuestas del motor original. Línea de secuencia no calcula avance temporal o porcentaje: no hay seguimiento de fases conectado que lo justifique. Edición/revisión del coach y aprobación atómica intactas.
+- [C] No se añade agua al perfil ni se simula seguimiento: sigue sin conectarse en la vista local. Los conversores de agua están probados pero su aplicación al formulario/historial de seguimiento queda pendiente. No se alteran módulos validados para aparentar esa conexión.
+
+## 2026-11-17 — Presentación integrada de Nutrika
+- [U] Integrar visualmente perfil, objetivos, cálculo y revisión usando Twogramms existente, sin activar remotamente ni alterar lógica nutricional o funciones validadas.
+- [C] La vista local compone los helpers de presentación existentes y usa el shell de navegación real. Se sustituye el diseño independiente de la vista previa; no se crea otro backend ni se carga autenticación remota. El módulo mantiene los puntos de montaje existentes en Mi plan/coach.
+- [C] Estilos del módulo limitados a `#profile-root`, reutilizando tokens de Twogramms. Referencias de frecuencia, duración y movimiento explican las cinco opciones sin modificar sus multiplicadores ni establecer nuevas reglas de clasificación automática.
+- [C] Estimaciones, candidatos y prescripciones se distinguen con texto y color; la primera semana exacta y la aprobación explícita se conservan. Menús no conectados. Alimentación y Progreso muestran su indisponibilidad en la vista local de nutrición, sin cargar datos ficticios de esos módulos.
+
+## 2026-11-17 — Prioridad de los macros aprobados
+- [U] La prescripción inicial debe coincidir exactamente con los macros aprobados; semanas posteriores son propuestas y ninguna transición se activa por calendario.
+- [C] `nutrition-planning.cjs` reutiliza `calcPlan` y sustituye únicamente su primera fila por los macros de entrada y calorías derivadas. Para objetivos sin tabla semanal original añade solo esa fila inicial; no inventa semanas posteriores. El motor y sus fórmulas permanecen intactos.
+- [C] La UI distingue propuesta y prescripción vigente. Recalcular sigue siendo una operación pura: no modifica asignaciones ni históricos. Se conserva revisión explícita invalidable y aprobación atómica existente. Esta decisión sustituye la redistribución de la primera semana descrita en la entrada anterior.
+
+## 2026-11-17 — Recálculo de candidatos nutricionales
+- [U] Corregir en local las dependencias de macros editados, conservando fórmulas, fases, históricos y prescripción hasta nueva aprobación; no simular dependencias ausentes.
+- [C] Adaptador puro `nutrika/domain/nutrition-planning.cjs`: valida límites actuales y pasa energía derivada y macros editados a `calcPlan`, conservando TDEE del perfil. No modifica el motor recuperado ni escribe datos.
+- [C] Las reglas semanales originales redistribuyen grasas/carbohidratos: no se sustituyen por una nueva fórmula. `calcGoalTimeline` no acepta calorías ni macros; se muestra como referencia original, sin afirmar que predice un nuevo plazo por el ajuste. Menús futuros declarados no conectados.
+- [C] La revisión es específica de los valores actuales y se invalida al editarlos. El plan vigente tras recarga usa la asignación aprobada, mientras la propuesta original conserva su snapshot. No se incorpora otra persistencia ni se modifica SQL.
+
+## 2026-11-17 — Vista previa local desechable
+- [U] Autorizar un lanzador local del módulo nutritionProfiles con usuarios ficticios, sin reconstruir lógica de negocio ni modificar servicios remotos.
+- [C] Composición independiente en `server/local-nutrition-preview.cjs`: reutiliza createPilotServer, createProfileService, las rutas existentes y PGlite con el patrón de fixtures de las pruebas. PILOT_LOCAL_PREVIEW=1 se pasa solo a esa composición, sin alterar variables persistentes ni el lanzador desplegado.
+- [C] La sesión ficticia y el selector de rol existen exclusivamente en assets locales de vista previa; no se modifica la autenticación real. El servidor ofrece únicamente la página, sus assets y la API de perfiles, con conexión del navegador limitada al mismo origen.
+- [C] Persistencia durante la vida del proceso, incluida actualización de página; no persistencia tras detenerlo. Los archivos nuevos no se incorporan al contexto Docker. Se mantiene pendiente cualquier autorización para habilitar el módulo en preproducción.
+
+## 2026-11-16 ? Integraci?n local de perfil y propuestas
+- [U] Nutrika es la base funcional permanente: recuperar y adaptar c?lculos existentes. Diagn?stico inicial sin prescripci?n autom?tica; coach asignado revisa y aprueba expl?citamente. Autorizada esta implementaci?n local y su SQL aditivo, sin aplicar migraciones a bases existentes ni modificar servicios remotos.
+- [C] F?rmulas y redondeos originales conservados; estimaci?n energ?tica original separada de los macros candidatos, cuya energ?a se deriva con 4P + 4C + 9G. No se ampl?an l?mites ni tolerancias. Datos incompatibles bloquean aprobaci?n, sin recortes autom?ticos.
+- [C] Perfil versionado por gimnasio/cliente, peso de referencia declarado para el diagn?stico y copia de entradas en cada propuesta. El peso diario no modifica autom?ticamente ese perfil. Edad/sexo/actividad no se inventan ni se deducen de los tipos de entrenamiento.
+- [C] El guardado de perfil y la generaci?n de propuestas no cambian objetivos vigentes. Cambios de revisi?n de perfil o macros invalidan la propuesta pendiente. La aprobaci?n y asignaci?n son una sola transacci?n; el cliente no puede aprobar. Los cronogramas no activan fases por calendario.
+- [C] Funciones SQL privadas accesibles ?nicamente al backend existente que verifica la sesi?n; tablas sin acceso directo de roles de aplicaci?n, con RLS forzado y claves compuestas. Sin atajo de OWNER/ADMIN para aprobaci?n. Acceso del coach exige relaci?n activa y scope.
+- [C] Activaci?n expl?cita mediante composici?n nutritionProfiles, false por defecto; sin variable de entorno que la active ni cambio del lanzador de preproducci?n. SQL nuevo separado de los siete archivos/manifiesto existentes.
+
+
 - [U, 2026-11-16, preparación de entrenamiento] Autorizados commit de los diez archivos revisados y push exclusivamente a `origin/pilot/isolated-activation`, incluyendo los tres archivos nuevos de esta tarea. Sustituye la prohibición anterior de commit/push para estas mejoras. Excluir AGENTS.md, CSV, SQL y archivos ajenos; sin despliegue ni cambios en Supabase, producción u otras ramas.
 
 - [U/C, reanudación de entrenamiento] Conservar los cambios locales existentes y completar solo lo pendiente. La inspección confirmó implementación completa; se mantuvo el código y se verificaron únicamente las dos suites específicas solicitadas. No requiere migración de base de datos: utiliza el JSON y las funciones SQL existentes, comprobado localmente.

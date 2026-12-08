@@ -4,6 +4,10 @@
   const recovery=document.getElementById('password-form');
   const createGym=document.getElementById('create-gym-form');
   const addOwnCoachRole=document.getElementById('add-own-coach-role');
+  const accessLocale=globalThis.PilotAccessLocale;
+  let lastStatus=null;
+  accessLocale?.bindStatic(document);
+  globalThis.PilotClientShell?.onLanguageChange(()=>{if(lastStatus)status.textContent=lastStatus==='AUTHORIZED'&&messages.AUTHORIZED===''?'':accessLocale?.message('auth',lastStatus,messages[lastStatus]??messages.AUTH_FAILED)??messages[lastStatus]??messages.AUTH_FAILED;});
   const messages={SIGNED_OUT:'Inicia sesión con tu cuenta del piloto.',AUTHORIZED:'Sesión verificada y rol autorizado. Las funciones clínicas siguen deshabilitadas.',
     ROLE_REQUIRED:'Sesión verificada. Falta una membresía activa para esta vista; solicítala al administrador.',AUTH_FAILED:'No se pudo completar la operación. Revisa los datos o solicita un enlace nuevo.',
     NO_MEMBERSHIP:'Sesión verificada. Todavía no perteneces a ningún gimnasio: crea el primero para convertirte en su propietario.',
@@ -44,8 +48,8 @@
   // llame por primera vez; nunca cambia de valor después.
   let role,diaryUser=null,diaryTarget=null,diaryLoading=false;
   function clearDiary(){diaryModel?.invalidate();diaryUI?.clear();}
-  let homeUI=null,refreshHome=()=>{};
-  function clearTracking(){trackingModel?.invalidate();trackingUI?.clear();homeUI?.clear();coachHistoryUI?.clear();}
+  let homeUI=null,refreshHome=()=>{},profileUI=null;
+  function clearTracking(){profileUI?.clear();trackingModel?.invalidate();trackingUI?.clear();homeUI?.clear();coachHistoryUI?.clear();}
   function clearProvisioning(){provisioningUI?.clear();}
   // Keep the last verified view visible, but non-interactive until revalidation ends.
   // Dialogs live outside pilot-access and must be blocked as well.
@@ -60,7 +64,8 @@
     updating=result.status==='RECOVERY';
     recoveryLayout();
     const retry=document.getElementById('recovery-retry');if(retry)retry.hidden=!(recoveryMode&&result.status==='RECOVERY_NETWORK');
-    status.textContent=messages[result.status]??messages.AUTH_FAILED;
+    lastStatus=result.status;
+    status.textContent=result.status==='AUTHORIZED'&&messages.AUTHORIZED===''?'':accessLocale?.message('auth',result.status,messages[result.status]??messages.AUTH_FAILED)??messages[result.status]??messages.AUTH_FAILED;
     access.hidden=result.status!=='AUTHORIZED';
     recovery.hidden=result.status!=='RECOVERY';
     if(createGym)createGym.hidden=!(result.status==='NO_MEMBERSHIP'&&role==='COACH');
@@ -68,7 +73,7 @@
     authorized=result.status==='AUTHORIZED';
     blockAccess(!authorized||busy||diaryLoading||document.hidden);
     if(authorized){
-      if(!document.hidden){macrosUI?.refresh();refreshDiary(userId,preserve);refreshTracking();if(!preserve)refreshHome();refreshCoachHistory();refreshProvisioning();}
+      if(!document.hidden){macrosUI?.refresh();refreshDiary(userId,preserve);refreshTracking();if(!preserve)refreshHome();refreshCoachHistory();refreshProvisioning();profileUI?.refresh();}
     }else {diaryUser=null;diaryTarget=null;diaryLoading=false;macrosUI?.clear();clearDiary();clearTracking();clearProvisioning();access.hidden=true;}
   }
   // Capture credentials in memory and immediately clean the address; never log them.
@@ -89,8 +94,16 @@
     // Each independent view owns its cancellable macro requests.
     const trackingMacros=PilotMacrosService.createModel(client,role);
     const weeklyMacros=PilotMacrosService.createModel(client,role);
+    if(config.journeyAvailable===true){
+      macrosUI=PilotClientJourney.mount({client,role});
+      messages.AUTHORIZED='';
+    }else{
     macrosUI=PilotMacrosUI.mount(document.getElementById('macros-root'),{model:PilotMacrosService.createModel(client,role),role,
       writer:config.macrosWritable===true&&role==='COACH'?PilotMacrosService.createWriter(client):null});
+    if(config.profileAvailable===true&&typeof PilotProfileUI!=='undefined'){
+      profileUI=PilotProfileUI.mount(document.getElementById('profile-root'),{model:PilotProfileService.createModel(client),targets:PilotMacrosService.createModel(client,role),role,
+        onApproved:()=>{if(authorized&&!document.hidden){macrosUI?.refresh();refreshHome();}}});
+    }
     if(role==='CLIENT'&&config.diaryAvailable){
       diaryModel=PilotDiaryService.createModel(client);
       const own=PilotMacrosService.createModel(client,'CLIENT');
@@ -127,7 +140,7 @@
     if(role==='CLIENT'&&typeof PilotClientHomeUI!=='undefined'){
       const shell=typeof PilotClientShell!=='undefined'?PilotClientShell:null;
       homeUI=PilotClientHomeUI.mount({today:document.getElementById('home-today-root'),food:document.getElementById('home-food-root'),progress:document.getElementById('home-progress-root'),plan:document.getElementById('home-plan-root')},
-        {model:trackingModel,macros:macrosModel,log:trackingUI,logMacros:trackingMacros,weeklyMacros,onRetry:()=>refreshHome(),diaryAvailable:config.diaryAvailable===true,navigate:opts=>shell?.navigate(opts)});
+        {model:trackingModel,macros:macrosModel,log:trackingUI,logMacros:trackingMacros,weeklyMacros,onRetry:()=>refreshHome(),profileAvailable:config.profileAvailable===true,diaryAvailable:config.diaryAvailable===true,navigate:opts=>shell?.navigate(opts)});
       shell?.onLanguageChange(()=>{if(authorized&&!document.hidden)homeUI.refresh();});
       let homeRequest=0;
       refreshHome=async()=>{
@@ -141,6 +154,7 @@
         }catch{if(ticket===authEpoch&&request===homeRequest&&authorized)homeUI.error();}
       };
     }
+    }
     if(config.adminProvisioningAvailable===true&&role==='COACH'){
       provisioningUI=PilotAdminProvisioningUI.mount(document.getElementById('admin-provisioning-root'),{client});
       refreshProvisioning=async()=>{if(!authorized||document.hidden)return;await provisioningUI.refresh();};
@@ -148,7 +162,7 @@
     async function run(fn,{revalidate=false}={}){
       if(busy)return;busy=true;
       const preserve=revalidate&&authorized;
-      if(preserve){blockAccess(true);diaryModel?.invalidate();diaryUI?.suspend?.();}
+      if(preserve){macrosUI?.suspend?.();profileUI?.clear();blockAccess(true);diaryModel?.invalidate();diaryUI?.suspend?.();}
       else {access.hidden=true;macrosUI.clear();clearDiary();clearTracking();}
       const ticket=++authEpoch;
       try{
@@ -185,6 +199,14 @@
       return result;
     });});
     client.auth.onAuthStateChange((event,session)=>{
+      if(config.journeyAvailable===true&&['SIGNED_IN','USER_UPDATED'].includes(event)){
+        macrosUI.clear();
+        if(!busy&&!updating&&!recoveryMode)setTimeout(()=>run(()=>auth.verify(),{revalidate:true}),0);
+      }
+      if(profileUI&&['SIGNED_IN','USER_UPDATED','TOKEN_REFRESHED'].includes(event)){
+        profileUI.clear();
+        if(event!=='TOKEN_REFRESHED'&&!busy&&!updating&&!recoveryMode)setTimeout(()=>run(()=>auth.verify(),{revalidate:true}),0);
+      }
       if(diaryUI&&session?.user?.id&&diaryUser&&session.user.id!==diaryUser){authEpoch++;auth.invalidate();render({status:'SIGNED_OUT'});return;}
       if(event==='SIGNED_OUT'){authEpoch++;auth.invalidate();updating=false;recoveryState.clear();render({status:'SIGNED_OUT'});}
       // Do not await Auth methods inside its event callback (SDK lock).
@@ -197,7 +219,7 @@
     });
     // Revalidate active roles/relationships while the page is visible; no writes to macros.
     let checkingMacros=false;
-    setInterval(async()=>{if(authorized&&!document.hidden&&!busy&&!updating&&!recoveryMode&&!checkingMacros){checkingMacros=true;try{await macrosUI.revalidate();}finally{checkingMacros=false;}}},30000);
+    setInterval(async()=>{if(authorized&&!document.hidden&&!busy&&!updating&&!recoveryMode&&!checkingMacros){checkingMacros=true;try{await macrosUI.revalidate();await profileUI?.revalidate();}finally{checkingMacros=false;}}},30000);
     await run(async()=>{
       if(callback){
         if(!credential&&(callbackSearch||callbackHash)){auth.invalidate();return {status:'LINK_INVALID'};}

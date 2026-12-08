@@ -7,7 +7,15 @@ const {createProvisioningInfrastructure}=require('./pilot-admin-provisioning-ser
 const PROJECT='fadbkbdbpuoekolfcbjm';
 const ORIGIN='https://twogramms-preprod-test.onrender.com';
 
-function prepareIsolatedPilot({env=process.env}={}){
+function isolatedLaunchOptions(args){
+  if(args.length===0)return {nutritionPilot:false};
+  if(args.length===1&&args[0]==='--nutrition-pilot')return {nutritionPilot:true};
+  throw new Error('ISOLATED_LAUNCH_ARGUMENTS_REJECTED');
+}
+
+function prepareIsolatedPilot({env=process.env,nutritionPilot=false}={}){
+  // Explicit candidate activation; existing deployed entrypoint remains unchanged.
+  if(typeof nutritionPilot!=='boolean')throw new Error('NUTRITION_ACTIVATION_REQUIRED');
   if(env.PILOT_ISOLATED_WRITE_ACK!==PROJECT ||
      env.PILOT_SUPABASE_PROJECT_REF!==PROJECT ||
      env.PILOT_SUPABASE_URL!==`https://${PROJECT}.supabase.co`)
@@ -21,7 +29,8 @@ function prepareIsolatedPilot({env=process.env}={}){
   // Validate endpoint, role, TLS and CA before creating services/listeners.
   loadPostgresConfig(scoped,undefined,'pilot_diary_server');
   const adminProvisioningService=createProvisioningInfrastructure({env:scoped});
-  const app=prepareComplexServer({activate:true,env:scoped,adminProvisioningService});
+  const app=prepareComplexServer({activate:true,env:scoped,adminProvisioningService,
+    nutritionProfiles:nutritionPilot,clientJourney:nutritionPilot,weeklyMenus:nutritionPilot});
   let closing;
   const close=()=>closing??=(async()=>{
     try {
@@ -37,7 +46,7 @@ function prepareIsolatedPilot({env=process.env}={}){
 if(require.main===module){
   let app;
   try {
-    app=prepareIsolatedPilot();
+    app=prepareIsolatedPilot(isolatedLaunchOptions(process.argv.slice(2)));
     app.server.on('error',()=>{
       console.error('ISOLATED_PILOT_SERVER_FAILED');
       process.exitCode=1;
@@ -55,4 +64,4 @@ if(require.main===module){
     console.error('ISOLATED_PILOT_CONFIGURATION_REJECTED');process.exitCode=1;
   }
 }
-module.exports={prepareIsolatedPilot};
+module.exports={prepareIsolatedPilot,isolatedLaunchOptions};
