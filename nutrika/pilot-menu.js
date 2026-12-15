@@ -115,7 +115,8 @@
     if(data.status==='COACH_TARGET_REQUIRED'){container.append(n('p',t('Faltan objetivos vigentes prescritos por el coach para generar este menú semanal.','Current coach-prescribed targets are required for this weekly menu.')));return;}
     if(data.status==='WEEK_INPUT_CHANGED'){container.append(n('p',t('Cambió la prescripción o falta un alimento/version del menú guardado. El menú anterior se conserva, pero no se presenta como vigente. Revisa los datos; no se reemplaza automáticamente durante la semana.','The prescription changed or a saved menu food/version is missing. The previous menu is preserved but is not shown as current. Review the inputs; it is not automatically replaced during the week.')));return;}
     container.append(n('p',t('Cada día de esta semana utiliza la misma selección de cuatro comidas. Las opciones y tu selección se guardan para toda la semana. Tolerancia diaria: ±10 % en calorías y cada macro.','Each day this week uses the same four-meal selection. Options and your selection are saved for the week. Daily tolerance: ±10% for calories and each macro.')));
-    if(!selectable())container.append(n('p',t('No se pudo construir un menú semanal válido con tres recetas distintas por comida dentro de la tolerancia. Revisa los ingredientes faltantes y la variedad del inventario; las porciones y recetas disponibles pueden ser insuficientes. No se ha guardado un menú válido.','A valid weekly menu with three distinct recipes per meal within tolerance could not be built. Review missing ingredients and inventory variety; available portions and recipes may be insufficient. No valid menu has been saved.')));
+    if(!selectable())container.append(n('p',t('No se pudo construir un menú semanal válido con al menos una opción por cada una de las cuatro comidas dentro de la tolerancia. Revisa los ingredientes faltantes y la variedad del inventario; las porciones y recetas disponibles pueden ser insuficientes. No se ha guardado un menú válido.','A valid weekly menu with at least one option for each of the four meals within tolerance could not be built. Review missing ingredients and inventory variety; available portions and recipes may be insufficient. No valid menu has been saved.')));
+    if(selectable()&&data.meals.some(m=>m.options.length<3))container.append(n('p',t('Variedad limitada: se muestran las opciones válidas disponibles. El objetivo sigue siendo tres alternativas por comida.','Limited variety: the available valid options are shown. We aim for up to three alternatives per meal.'),'menu-variety-warning'));
     if(selectable()){selectionMessage=n('p',selectionText());selectionMessage.setAttribute('role','status');container.append(selectionMessage);updates.push(()=>{selectionMessage.textContent=selectionText();});}
    }
    if(data.status==='TARGET_REQUIRED'){container.append(n('p',t('Primero calcula y guarda tus objetivos en Mi plan.','First calculate and save your targets in My plan.')),button(t('Ir a Mi plan','Go to My plan'),()=>navigate('plan')));return;}
@@ -128,7 +129,7 @@
     const unique=new Map();if(meal.selected&&(!data.weekly||meal.options.some(o=>o.id===meal.selected.id)))unique.set(meal.selected.recipeId,meal.selected);
     for(const option of meal.options){const previous=unique.get(option.recipeId);if(!previous||(option.recipeId!==meal.selected?.recipeId&&Math.abs(option.factor-(meal.selected?.factor??1))<Math.abs(previous.factor-(meal.selected?.factor??1))))unique.set(option.recipeId,option);}
     const options=(data.weekly?meal.options:[...unique.values()]).slice(0,limit),grid=n('div',undefined,'menu-options');
-    section.append(n('p',options.length+'/'+limit+' '+t('opciones disponibles con tus alimentos','options available with your foods'),'menu-option-count'));
+    section.append(n('p',options.length+'/'+limit+' '+(data.weekly?(selectable()?t('opciones seleccionables del menú semanal','selectable weekly menu options'):t('opciones candidatas (menú semanal aún no habilitado)','candidate options (weekly menu not yet enabled)')):t('opciones disponibles con tus alimentos','options available with your foods')),'menu-option-count'));
     const choose=id=>{const choices=Object.fromEntries(data.meals.filter(m=>m.selected).map(m=>[m.meal,m.selected.id]));choices[meal.meal]=id;return generate(choices);};
     for(const [index,baseOption]of options.entries()){
      let option=meal.selected?.id===baseOption.id?meal.selected:baseOption;
@@ -150,8 +151,18 @@
       optionTotals.textContent=macros(option.totals);option.ingredients.forEach((i,index)=>{list.children[index].textContent=ingredientText(i);});select.children[0].textContent=number(option.totals.kcal)+' kcal';select.disabled=!selectable();eaten.hidden=!chosen||data.status!=='READY';
      });
     }
-    if(options.length<limit){for(const missing of meal.missing.slice(0,limit-options.length)){const card=n('article',undefined,'menu-option is-missing');card.append(n('small',t('Faltan ingredientes','Ingredients needed')),n('h3',missing.name[lang()]),n('p',missing.foods.map(f=>f.name).join(', ')),button(t('Agregar faltantes para: ','Add missing foods for: ')+missing.name[lang()],()=>addMissing(missing)));grid.append(card);}section.append(n('p',t('Agrega los ingredientes indicados para desbloquear más recetas.','Add the listed ingredients to unlock more recipes.')));}
-    section.append(grid);container.append(section);
+    section.append(grid);
+    if(data.weekly&&meal.pendingRecipes?.length){
+     section.append(n('h3',t('Recetas con ingredientes completos, aún no seleccionables','Recipes with complete ingredients, not yet selectable')));
+     const pendingGrid=n('div',undefined,'menu-options');
+     for(const recipe of meal.pendingRecipes){const card=n('article',undefined,'menu-option is-pending');
+      card.append(n('small',t('Ingredientes completos','Ingredients complete')),n('h3',recipe.name[lang()]),n('p',recipe.reason==='INCOMPLETE_DAY'?
+       t('Falta completar las cuatro comidas para validar la tolerancia diaria del menú. Esta receta aún no es una opción semanal aprobada.','All four meals must be completed to validate the menu’s daily tolerance. This recipe is not yet an approved weekly option.'):
+       t('Esta receta tiene sus ingredientes, pero no se ha validado como opción del menú semanal dentro de la tolerancia diaria.','This recipe has its ingredients, but has not been validated as a weekly menu option within daily tolerance.')));pendingGrid.append(card);
+     }section.append(pendingGrid);
+    }
+    if(options.length<limit&&meal.missing.length){const missingGrid=n('div',undefined,'menu-options');section.append(n('h3',t('Sugerencias con ingredientes faltantes (no seleccionables)','Suggestions with missing ingredients (not selectable)')));for(const missing of meal.missing.slice(0,limit-options.length)){const card=n('article',undefined,'menu-option is-missing');card.append(n('small',t('Faltan ingredientes','Ingredients needed')),n('h3',missing.name[lang()]),n('p',missing.foods.map(f=>f.name).join(', ')),button(t('Agregar faltantes para: ','Add missing foods for: ')+missing.name[lang()],()=>addMissing(missing)));missingGrid.append(card);}section.append(missingGrid,n('p',t('Agregar ingredientes amplía las recetas posibles; no garantiza tres opciones dentro de la tolerancia diaria.','Adding ingredients expands possible recipes; it does not guarantee three options within daily tolerance.')));}
+    container.append(section);
    }
    const count=data.meals.filter(m=>m.selected).length;
    if(!count){container.append(n('p',t('Todavía no hay un menú generado. Agrega los ingredientes de una opción para comenzar.','No menu has been generated yet. Add ingredients for an option to get started.')));return;}

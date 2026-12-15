@@ -4,6 +4,7 @@ const {sumNutrition}=require('./catalog/nutrition.cjs');
 const {calculatePortion}=require('./catalog/portions.cjs');
 const KEYS=['kcal','proteinG','carbsG','fatG'];
 const valid=(totals,goal)=>KEYS.every(k=>Number.isFinite(totals?.[k])&&Math.abs(totals[k]-goal[k])<=goal[k]*0.10+1e-8);
+const covered=menu=>['BREAKFAST','LUNCH','DINNER','SNACK'].every(key=>menu.meals.some(m=>m.meal===key&&m.options.length>0&&m.options.some(o=>o.id===m.selected?.id)));
 function fitRecipe(option,reference,rank){
  const template=recipes.find(r=>r.id===option.recipeId);
  const alternatives=option.ingredients.map(i=>i.amount.kind==='UNWEIGHED'?[i]:[0.5,0.75,1,1.25,1.5,1.75,2].map(scale=>{
@@ -32,7 +33,12 @@ function buildWeeklyMenu(input,date){
   candidates.sort((a,b)=>favorite(b)-favorite(a)||a.id.localeCompare(b.id));
   const unique=new Map();if(m.selected&&valid(daily.totals,goal))unique.set(m.selected.recipeId,m.selected);
   for(const o of candidates)if(!unique.has(o.recipeId))unique.set(o.recipeId,o);
-  return {...m,options:[...unique.values()].slice(0,3)};
+  const options=[...unique.values()].slice(0,3);
+  // Ingredient coverage is not weekly nutritional approval. Preserve that
+  // distinction so a complete recipe does not silently disappear from the UI.
+  const pendingRecipes=options.length<3?[...new Map(m.options.filter(o=>!options.some(x=>x.recipeId===o.recipeId))
+   .map(o=>[o.recipeId,{recipeId:o.recipeId,name:o.name,reason:daily.meals.every(x=>x.selected)?'WEEKLY_VALIDATION_REQUIRED':'INCOMPLETE_DAY'}])).values()]:[];
+  return {...m,options,pendingRecipes};
  });
  const status=daily.status!=='READY'?'INCOMPLETE':!valid(daily.totals,goal)?'OUTSIDE_TOLERANCE':meals.some(m=>m.options.length<3)?'INSUFFICIENT_OPTIONS':'READY';
  return {...daily,...empty,meals,totals:daily.totals,difference:daily.difference,excludedPersonal:daily.excludedPersonal,status};
@@ -41,17 +47,20 @@ function buildWeeklyMenu(input,date){
  // Reuse the bounded existing solver with alternate starting choices. No new
  // nutrient formula or portion conversion; report limited coverage if none fits.
  if(best.status==='READY'||initial.status!=='READY')return best;
- const score=m=>m.meals.reduce((n,x)=>n+x.options.length,0);
+ const score=m=>(covered(m)&&valid(m.totals,goal)?100:0)+m.meals.reduce((n,x)=>n+x.options.length,0);
  const weakest=[...best.meals].sort((a,b)=>a.options.length-b.options.length)[0];
  for(const option of initial.meals.find(m=>m.meal===weakest.meal).options.slice(0,8)){
   const candidate=assess(generateDailyMenu({...input,choices:{[weakest.meal]:option.id}}));
   if(candidate.status==='READY')return candidate;if(score(candidate)>score(best))best=candidate;
  }
+ // Three alternatives remain the search goal, not a nutritional validity gate.
+ if(best.status==='INSUFFICIENT_OPTIONS'&&covered(best)&&valid(best.totals,goal))best={...best,status:'READY'};
  return best;
 }
 function chooseWeekly(menu,choices){
  if(!choices||typeof choices!=='object'||Array.isArray(choices)||Object.keys(choices).some(k=>!menu.meals.some(m=>m.meal===k)))throw Error('INVALID_MENU_CHOICE');
  const result=structuredClone(menu);
+ if(!covered(result))throw Error('MENU_CHOICE_UNAVAILABLE');
  // Always start from the stored alternatives, not previously adjusted amounts.
  // Stable option IDs/order remain independent of the calculated serving.
  for(const m of result.meals){const id=choices[m.meal]??m.selected.id;const option=m.options.find(o=>o.id===id);if(!option)throw Error('MENU_CHOICE_UNAVAILABLE');m.selected=structuredClone(option);
