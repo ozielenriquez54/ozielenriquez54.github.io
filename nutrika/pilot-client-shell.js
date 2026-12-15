@@ -6,7 +6,8 @@
   const doc=root.document;
   const TABS=['plan','foods','menu','food','progress'];
   const i18n=root.PilotClientI18n;
-  const listeners=[];
+  const listeners=[],tabListeners=[];
+  let currentTab;
   const $=id=>doc.getElementById(id);
   const reference=doc.body?.dataset.previewReference==='true';
   const tabKey=reference?'twogramms-reference-tab':'twogramms-tab';
@@ -28,7 +29,10 @@
     if(!TABS.includes(tab))tab='plan';
     for(const panel of doc.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==tab;
     for(const b of doc.querySelectorAll('[data-tab]')){if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
-    storage.set(tab);
+    const repeatMenu=tab==='menu'&&currentTab===tab;
+    currentTab=tab;storage.set(tab);
+    for(const fn of tabListeners)fn(tab);
+    if(repeatMenu)return;
     if(scroll)root.scrollTo?.({top:0,behavior:'instant'});
   }
   const dialog=()=>$('log-dialog');
@@ -65,6 +69,6 @@
     const access=$('pilot-access');
     if(access&&root.MutationObserver)new root.MutationObserver(()=>{if(access.hidden){closeLog();closeFood();}}).observe(access,{attributes:true,attributeFilter:['hidden']});
   }
-  root.PilotClientShell={navigate,showTab,openLog,closeLog,foodPanel,onLanguageChange(fn){listeners.push(fn);},applyLanguage};
+  root.PilotClientShell={navigate,showTab,currentTab:()=>currentTab,onTabChange(fn){tabListeners.push(fn);},openLog,closeLog,foodPanel,onLanguageChange(fn){listeners.push(fn);},applyLanguage};
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init);else init();
 })(globalThis);

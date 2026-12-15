@@ -1,5 +1,8 @@
 # Decisiones — Twogramms
 
+## 2026-12-15 — Apertura de Mi menú
+- [C] La pestaña y su restauración consultan con readOnly y sin choices. Solo la acción explícita genera. Una semana incompatible se conserva sin ofrecerla como vigente. Un error ofrece reintento de lectura.
+
 ## 2026-12-15 — Retiro confirmado en Mis alimentos
 - [C] Mantener la confirmación solo para la misma sesión, cliente, gimnasio y revisiones confirmadas. Esperar el envío en curso, consultar y continuar únicamente con retiros sin enviar. Ante resultado incierto o una revisión distinta, detenerse. Conservar catálogo, historial y controles de la vista.
 

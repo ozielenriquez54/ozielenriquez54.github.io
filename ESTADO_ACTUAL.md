@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-15 — Apertura de Mi menú
+- [U] La selección persistía, pero había que consultar manualmente. [C] La apertura recupera la semana y ofrece generar si falta. Paquete local apertura-release-20261215 sobre d906c56. [H] Pendiente validación remota.
+
 ## 2026-12-15 — Retiro confirmado en Mis alimentos
 - [U] En 8e2dc97 se resolvió el refresco, pero tras confirmar retiros los alimentos permanecían. [C] Corregida localmente la interrupción del retiro por revalidación. [H] Sin traza del intento remoto, no se confirma que fuera su causa exacta. Sin publicación.
 

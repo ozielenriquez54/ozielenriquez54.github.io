@@ -7,7 +7,11 @@ function menuHandler({inventoryService,profileService,verifySession}){
   try{
    const url=new URL(req.url,origin),token=/^Bearer ([A-Za-z0-9._-]{1,8192})$/.exec(req.headers.authorization??'')?.[1];
    if(req.method!=='POST'||url.search||req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'||!token)throw Error();
-   const input=await readJsonBody(req);if(!input||Object.keys(input).sort().join(',')!=='choices,clientId,gymId'||!input.choices||Array.isArray(input.choices)||typeof input.choices!=='object')throw Error();
+   const input=await readJsonBody(req);if(input?.readOnly===true&&Object.keys(input).sort().join(',')==='clientId,gymId,readOnly'){
+    if(!await verifySession(token))throw Error();
+    return send(200,{data:{weekly:false,status:'NO_SAVED_MENU'}});
+   }
+   if(!input||Object.keys(input).sort().join(',')!=='choices,clientId,gymId'||!input.choices||Array.isArray(input.choices)||typeof input.choices!=='object')throw Error();
    const target={gymId:input.gymId,clientId:input.clientId},actorId=await verifySession(token);if(!actorId)throw Error();
    const inventory=await inventoryService.read(token,target),profile=await profileService.read(token,target);
    const data=generateDailyMenu({...inventory,current:profile.current,actorId,choices:input.choices});

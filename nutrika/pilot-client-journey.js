@@ -35,6 +35,7 @@
   doc.getElementById('macros-root').parentElement.hidden=true;
   if(role==='CLIENT'){
    menu=keep(root.PilotMenu.mount(doc.getElementById('menu-root'),{model:model(root.PilotMenu),onInventoryChanged:()=>active&&inventory.refresh(),onRecorded:refreshRecords}));
+   shell.onTabChange?.(tab=>{if(tab==='menu'&&current){if(active)void menu.open();else menu.deferRead();}});
    inventory=keep(root.PilotInventory.mount(doc.getElementById('inventory-root'),{model:model(root.PilotInventory),onChanged:()=>active&&menu.clear()}));
    const log=keep(root.PilotTrackingUI.mount(doc.getElementById('tracking-root'),{model:model(root.PilotTrackingService),profiles:profiles(),onSaved:()=>active&&home.refresh()}));
    home=keep(root.PilotClientHomeUI.mount({today:doc.getElementById('home-today-root'),progress:doc.getElementById('home-progress-root')},{model:model(root.PilotTrackingService),profiles:profiles(),macros:macros(),log,logMacros:macros(),weeklyMacros:macros(),diaryAvailable:true,profileAvailable:true,navigate:shell.navigate}));
@@ -45,7 +46,7 @@
   }
   function resetViews(){for(const ui of uis)ui.clear();for(const m of models)m.invalidate();}
   function clear(){active=false;epoch++;targets.invalidate();current=null;actor=null;choices=[];resetViews();host.replaceChildren();}
-  function suspend(){active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();for(const m of models)m.invalidate();}
+  function suspend(){menu?.pauseRead();active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();for(const m of models)m.invalidate();}
   function sessionChanged(userId){if(!userId||actor!==userId)clear();else suspend();}
   function chrome(){
    host.replaceChildren();if(!active)return;
@@ -58,7 +59,7 @@
    label.append(select);host.append(label);
   }
   async function refresh(requested=null){
-   const ticket=++epoch;active=false;profile.suspend?.();inventory?.suspend?.();targets.invalidate();
+   const ticket=++epoch;menu?.pauseRead();active=false;profile.suspend?.();inventory?.suspend?.();targets.invalidate();
    try{
     const before=await client.auth.getSession(),session=before.data?.session;
     if(before.error||!session?.user?.id)throw Error();
@@ -71,9 +72,14 @@
     actor=session.user.id;choices=list;current=next??null;active=true;chrome();
     if(!current)return;
     if(changed){
-     shell.showTab('plan',{scroll:false});menu?.show(current);
+     menu?.show(current);
+     if(menu&&shell.currentTab?.()==='menu')void menu.open();
+     else shell.showTab('plan',{scroll:false});
      await Promise.all([profile.refresh(),reviews.show(current),inventory?.show(current),home?.show(current,today()),diary?.show(current,today()),observer?.show(current,today())]);
-    }else await Promise.all([profile.revalidate(),reviews.refresh(),inventory?.refresh(),home?.refresh(),diary?.refresh(),observer?.refresh()]);
+    }else {
+     if(menu&&shell.currentTab?.()==='menu')menu.resumeRead();
+     await Promise.all([profile.revalidate(),reviews.refresh(),inventory?.refresh(),home?.refresh(),diary?.refresh(),observer?.refresh()]);
+    }
    }catch{if(ticket===epoch){clear();host.append(node('p',tr('No se pudo verificar el acceso. Vuelve a iniciar sesión o recarga.','Access could not be verified. Sign in again or reload.')));}}
   }
   shell.onLanguageChange(()=>{chrome();if(active){void home?.refresh();void diary?.refresh();void observer?.refresh();}});

@@ -42,14 +42,16 @@
     await inventory.save({...target,kind:'ADD',foodId:id,foodRevision:food.revision,baseRevision:item?.revision??0});
     if(ticket!==epoch)throw Error('MENU_UNAVAILABLE');
    }
-  },async generate(target,choices={},baseRevision){
+  },read:target=>request(target,{readOnly:true}),
+  generate:(target,choices={},baseRevision)=>request(target,{choices,...(Number.isSafeInteger(baseRevision)?{baseRevision}:{})})};
+  async function request(target,payload){
    const ticket=epoch,before=await client.auth.getSession(),s=before.data?.session;
    if(before.error||!s?.user?.id||!s.access_token)throw Error('MENU_UNAVAILABLE');
-   const res=await fetchImpl('/api/menu',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({...target,choices,...(Number.isSafeInteger(baseRevision)?{baseRevision}:{})})});
+   const res=await fetchImpl('/api/menu',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify({gymId:target.gymId,clientId:target.clientId,...payload})});
    const body=await res.json(),after=await client.auth.getSession();
    if(!res.ok||ticket!==epoch||after.error||after.data?.session?.user?.id!==s.user.id||after.data?.session?.access_token!==s.access_token||!body.data)throw Error('MENU_UNAVAILABLE');
    return body.data;
-  }};
+  }
  }
  function mount(container,{model,document:doc=root.document,i18n=root.PilotClientI18n,onInventoryChanged=()=>{},onRecorded=()=>{},navigate=tab=>root.PilotClientShell?.showTab(tab)}){
   let target=null,data=null,epoch=0,busy=false,updates=[],selectionMessage=null;
@@ -61,7 +63,39 @@
   const selectable=()=>!data.weekly||['READY','SELECTION_UNRESOLVED'].includes(data.status);
   const selectionText=()=>data.status==='SELECTION_UNRESOLVED'?t('No se encontró un ajuste dentro del ±10 % con las porciones permitidas. Esta combinación no está aprobada; elige otra opción. Tu elección queda guardada para revisarla.','No adjustment within ±10% was found using the allowed portions. This combination is not approved; choose another option. Your choice is saved for review.'):t('Combinación dentro del ±10 % en calorías, proteínas, carbohidratos y grasas. Las cantidades pueden ajustarse en las cuatro comidas.','Combination within ±10% for calories, protein, carbs and fat. Amounts may be adjusted across all four meals.');
   const ingredientText=ingredient=>{const f=ingredient.food,state={COOKED:t('pesar cocido','weigh cooked'),DRY:t('pesar seco','weigh dry'),RAW:t('pesar crudo','weigh raw'),READY_TO_EAT:t('listo para comer','ready to eat'),AS_SOLD:t('tal como se vende','as sold')};return (root.PilotInventory?.foodLabel(f,lang()?'en':'es')??f.displayName)+' — '+(ingredient.amount.kind==='UNWEIGHED'?t('sin pesar · política de verduras existente','unweighed · existing vegetable policy'):number(ingredient.amount.quantity)+' '+(ingredient.amount.unit==='pieza'?t('piezas','pieces'):ingredient.amount.unit)+' · '+(state[f.preparationState]??f.preparationState));};
-  function clear(){epoch++;model.invalidate();data=null;busy=false;container.inert=false;container.setAttribute('aria-busy','false');draw();}
+  let reading=false,needsRead=true,failedRead=false,notice;
+  function loading(){
+   notice.textContent=reading?t('Consultando menú…','Loading menu…'):'';
+   notice.hidden=!reading;
+  }
+  function pauseRead(){
+   if(!reading)return;
+   epoch++;busy=reading=false;needsRead=true;
+  }
+  async function open(){
+   if(!target||busy)return;
+   const ticket=++epoch;
+   busy=reading=true;needsRead=false;
+   container.inert=true;container.setAttribute('aria-busy','true');loading();
+   const render=()=>{
+    const view=doc.defaultView??root,x=view.scrollX,y=view.scrollY;
+    draw();
+    if(Number.isFinite(y))view.scrollTo?.({left:x,top:y,behavior:'instant'});
+   };
+   try{
+    const saved=await model.read(target);
+    if(ticket!==epoch)return;
+    if(!saved?.status)throw Error('MENU_UNAVAILABLE');
+    const changed=failedRead||JSON.stringify(saved)!==JSON.stringify(data);
+    failedRead=false;data=saved;
+    if(changed)render();
+   }catch{
+    if(ticket===epoch){data=null;failedRead=true;render();}
+   }finally{
+    if(ticket===epoch){busy=reading=false;container.inert=false;container.setAttribute('aria-busy','false');loading();}
+   }
+  }
+  function clear(){reading=failedRead=false;needsRead=true;epoch++;model.invalidate();data=null;busy=false;container.inert=false;container.setAttribute('aria-busy','false');draw();}
   async function generate(choices={}){
    if(!target||busy)return;busy=true;const ticket=++epoch,incremental=data?.weekly&&selectable()&&Object.keys(choices).length>0;
    container.setAttribute('aria-busy','true');
@@ -82,7 +116,7 @@
    catch{failed=true;}
    finally{if(ticket===epoch){busy=false;container.inert=false;}}
    if(ticket!==epoch)return;
-   await onInventoryChanged();await generate();
+   await onInventoryChanged();if(ticket!==epoch)return;await open();
    if(failed)container.append(n('p',t('No se agregaron todos los ingredientes. Revisa tu inventario antes de intentarlo de nuevo.','Not all ingredients were added. Check your inventory before trying again.')));
   }
   function consumptionForm(meal,option,card){
@@ -108,8 +142,18 @@
   }
   function draw(){
    updates=[];selectionMessage=null;
-   container.replaceChildren(n('h1',t('Mi menú','My menu')),n('p',t('Opciones con alimentos de tu inventario y tus objetivos vigentes. Preparar un menú no registra consumo.','Options using your inventory and current targets. Preparing a menu does not log consumption.')),button(t('Consultar o generar menú','Load or generate menu'),()=>generate()),button(t('Elegir alimentos','Choose foods'),()=>navigate('foods')));
-   if(!data)return;
+   container.replaceChildren(n('h1',t('Mi menú','My menu')),n('p',t('Opciones con alimentos de tu inventario y tus objetivos vigentes. Preparar un menú no registra consumo.','Options using your inventory and current targets. Preparing a menu does not log consumption.')),button(t('Elegir alimentos','Choose foods'),()=>navigate('foods')));
+   notice=n('span');notice.setAttribute('role','status');container.append(notice);loading();
+   if(!data){
+    if(failedRead)container.append(n('p',t('No se pudo consultar el menú.','Could not load the menu.')));
+    if(failedRead||!reading&&!needsRead)container.append(button(t('Volver a consultar','Retry'),open));
+    return;
+   }
+   if(data.status==='NO_SAVED_MENU'){
+    container.append(button(t('Generar menú','Generate menu'),()=>generate()));return;
+   }
+   if(data.weekly&&selectable()||data.status==='WEEK_INPUT_CHANGED')container.append(button(t('Consultar menú','Reload menu'),open));
+   else container.append(button(t('Generar menú','Generate menu'),()=>generate()));
    if(data.weekly){
     container.append(n('h2',t('Menú de la semana','Weekly menu')),n('p',data.week.start+' — '+data.week.end));
     if(data.status==='COACH_TARGET_REQUIRED'){container.append(n('p',t('Faltan objetivos vigentes prescritos por el coach para generar este menú semanal.','Current coach-prescribed targets are required for this weekly menu.')));return;}
@@ -172,7 +216,7 @@
    if(data.excludedPersonal)container.append(n('p',t('Los alimentos personales siguen en tu inventario; vincularlos a estas recetas está pendiente.','Personal foods remain in your inventory; linking them to these recipes is pending.')));
   }
   root.PilotClientShell?.onLanguageChange(()=>draw());
-  return {show(next){target={gymId:next.gymId,clientId:next.clientId};clear();},clear,refresh(){return data?generate():undefined;},generate};
+  return {show(next){target={gymId:next.gymId,clientId:next.clientId};clear();},clear,open,pauseRead,deferRead(){needsRead=true;},resumeRead(){if(needsRead)void open();},refresh:open,generate};
  }
  const api={createModel,mount,createDiaryRecorder};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotMenu=api;
 })(globalThis);

@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-15 — Apertura de Mi menú
+- [C] La apertura solo mostraba un botón que combinaba consulta y generación. Se separó la lectura del snapshot vigente. En menu-open.test.cjs fallaron inicialmente el simulador sin foodLabel y el reintento oculto durante el manejo de error. Se corrigieron y pasaron los dos casos fallidos. Cinco casos locales aprobados en total, incluida apertura durante revalidación, restauración con cantidades, semana vacía, incompatibilidad y descarte tardío. Sin escrituras remotas.
+
 ## 2026-12-15 — Retiro confirmado en Mis alimentos
 - [C] Antes del cambio, al simular suspensión durante la lectura previa hubo 0/1 solicitudes de retiro y al suspender tras el primer guardado hubo 1/2. Cancelación correcta. Tras corregir pilot-inventory.js pasaron los cuatro casos de retiro/cancelación por HTTP local y PGlite desechable con 002-inventory, incluida recarga, el caso de aislamiento/revisión y el de retiro parcial entre filtros. Interfaz simulada. Sin cambios de SQL, RLS, Diario o Mi menú ni acceso remoto.
 
