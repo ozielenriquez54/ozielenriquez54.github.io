@@ -1,5 +1,8 @@
 # Decisiones — Twogramms
 
+## 2026-12-15 — Retiro confirmado en Mis alimentos
+- [C] Mantener la confirmación solo para la misma sesión, cliente, gimnasio y revisiones confirmadas. Esperar el envío en curso, consultar y continuar únicamente con retiros sin enviar. Ante resultado incierto o una revisión distinta, detenerse. Conservar catálogo, historial y controles de la vista.
+
 ## 2026-12-15 — Mis alimentos durante la revalidación
 - [C] Conservar controles y selecciones solo para la misma sesión, gimnasio y cliente autorizados. Separar altas y retiros, confirmar los retiros mostrando sus nombres, mantener las escrituras individuales con revisión y reconciliar los pendientes tras interrupción. Sin cambios en nutrición, Diario ni Mi menú.
 

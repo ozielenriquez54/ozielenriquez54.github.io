@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-15 — Retiro confirmado en Mis alimentos
+- [U] En 8e2dc97 se resolvió el refresco, pero tras confirmar retiros los alimentos permanecían. [C] Corregida localmente la interrupción del retiro por revalidación. [H] Sin traza del intento remoto, no se confirma que fuera su causa exacta. Sin publicación.
+
 ## 2026-12-15 — Mis alimentos durante la revalidación
 - [U] Se reportaron saltos al seleccionar alimentos. [C] Corrección local sin publicar: revalidación sin vaciar la lista, selección de visibles y retiro múltiple confirmado. Seis casos de inventario y uno de revalidación pasaron en simulación. Pendiente comprobar desplazamiento en navegador real.
 

@@ -39,7 +39,7 @@
   const node=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   const button=(label,fn)=>{const b=node('button',label,'tg-btn');b.type='button';b.addEventListener('click',fn);return b;};
   const key=f=>f.foodId+'@'+f.revision;
-  let restoreFocus=null,checkAfterWrite=false;
+  let restoreFocus=null,checkAfterWrite=false,confirmedRemoval=null;
   function suspend(){
    if(!suspended&&container.contains?.(doc.activeElement))restoreFocus=doc.activeElement;
    epoch++;model.invalidate();suspended=true;container.inert=true;
@@ -48,7 +48,7 @@
   }
   function clear(){
    suspend();target=null;state=null;updateView=null;interrupted=false;restoreFocus=null;checkAfterWrite=false;
-   pending.clear();removals.clear();query='';view=null;searchFrom=null;category='all';
+   confirmedRemoval=null;pending.clear();removals.clear();query='';view=null;searchFrom=null;category='all';
    container.replaceChildren();container.inert=false;
   }
   async function show(next){
@@ -56,6 +56,7 @@
    target={gymId:next.gymId,clientId:next.clientId};return refresh();
   }
   function error(){
+   confirmedRemoval=null;
    state=null;updateView=null;container.inert=false;
    container.replaceChildren(node('h1',t('Mis alimentos','My foods')),node('p',t('No se pudo confirmar el acceso o el guardado. Consulta el estado antes de repetir la operación.','Access or saving could not be confirmed. Check the state before repeating the operation.')),button(t('Consultar estado','Check state'),refresh));
   }
@@ -69,9 +70,15 @@
    const ticket=++epoch;model.invalidate();
    if(!state)container.replaceChildren(node('p',t('Consultando inventario…','Loading inventory…')));
    try{
+    // Read after the outstanding POST settles, even if its response was invalidated.
+    if(confirmedRemoval?.settled){await confirmedRemoval.settled;if(ticket!==epoch)return;}
     const data=await model.read({...target});if(ticket!==epoch)return;
     if(checkAfterWrite){checkAfterWrite=false;onChanged();}
-    state=data;suspended=false;container.inert=false;display();
+    state=data;suspended=false;
+    if(confirmedRemoval){
+     await applyChanges('REMOVE',confirmedRemoval.foods,undefined,confirmedRemoval);
+     if(!state||suspended)return;
+    }else{container.inert=false;display();}
     if(restoreFocus&&doc.activeElement===doc.body&&container.contains(restoreFocus))restoreFocus.focus({preventScroll:true});
     restoreFocus=null;
    }catch{if(ticket===epoch){pending.clear();removals.clear();error();}}
@@ -80,26 +87,47 @@
    for(const [id,food] of pending)if(state.items.some(x=>x.selected&&x.food.foodId===id)||!state.foods.some(f=>key(f)===key(food)))pending.delete(id);
    for(const id of removals.keys())if(!state.items.some(x=>x.selected&&key(x.food)===id))removals.delete(id);
   }
-  async function applyChanges(kind,foods,favorite){
+  async function applyChanges(kind,foods,favorite,resuming=null){
    if(busy||suspended||!state||!foods.length)return;
-   if(kind==='REMOVE'){
+   if(kind==='REMOVE'&&!resuming){
+    const scope=target;
+    const revisions=new Map(state.items.filter(x=>x.selected).map(x=>[key(x.food),x.revision]));
     const names=foods.map(f=>foodLabel(f,i18n?.getLang())).join('\n');
     if(!confirmRemoval(t('¿Retirar del inventario los siguientes alimentos?','Remove these foods from your inventory?')+'\n'+names))return;
+    if(target!==scope||!state)return;
+    confirmedRemoval={foods,revisions,inFlight:null};
+    if(suspended)return;
    }
    const ticket=++epoch,scope={...target};busy=true;container.inert=true;interrupted=false;
    let changed=false;
    try{
-    const current=await model.read(scope);if(ticket!==epoch)return;
+    // A same-scope refresh already supplied a fresh authorized inventory.
+    const current=resuming?state:await model.read(scope);if(ticket!==epoch)return;
     state=current;reconcile();
     for(const food of foods){
      const prior=state.items.find(x=>key(x.food)===key(food));
      if(kind==='ADD'?!pending.has(food.foodId):!prior?.selected)continue;
-     const items=await model.save({...scope,kind,foodId:food.foodId,foodRevision:food.revision,baseRevision:prior?.revision??0,...(kind==='FAVORITE'?{favorite}:{})});
+     if(kind==='REMOVE'){
+      // Never replay an uncertain write or withdraw an item re-added after confirmation.
+      const id=key(food);
+      if(confirmedRemoval.inFlight===id||confirmedRemoval.revisions.get(id)!==prior.revision){
+       interrupted=true;break;
+      }
+      confirmedRemoval.inFlight=id;
+     }
+     const saving=model.save({...scope,kind,foodId:food.foodId,foodRevision:food.revision,baseRevision:prior?.revision??0,...(kind==='FAVORITE'?{favorite}:{})});
+     if(kind==='REMOVE')confirmedRemoval.settled=Promise.resolve(saving).then(()=>{},()=>{});
+     const items=await saving;
      if(ticket!==epoch)return;
+     if(kind==='REMOVE'){
+      if(!items.some(x=>key(x.food)===key(food)&&x.selected===false))throw Error('REMOVE_NOT_CONFIRMED');
+      confirmedRemoval.inFlight=null;
+     }
      state.items=items;changed=true;
      if(kind==='ADD')pending.delete(food.foodId);
      if(kind==='REMOVE')removals.delete(key(food));
     }
+    if(kind==='REMOVE')confirmedRemoval=null;
     if(changed)onChanged();
     busy=false;display();
    }catch{if(ticket===epoch){if(changed)onChanged();error();}}

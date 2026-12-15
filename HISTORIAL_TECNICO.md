@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-15 — Retiro confirmado en Mis alimentos
+- [C] Antes del cambio, al simular suspensión durante la lectura previa hubo 0/1 solicitudes de retiro y al suspender tras el primer guardado hubo 1/2. Cancelación correcta. Tras corregir pilot-inventory.js pasaron los cuatro casos de retiro/cancelación por HTTP local y PGlite desechable con 002-inventory, incluida recarga, el caso de aislamiento/revisión y el de retiro parcial entre filtros. Interfaz simulada. Sin cambios de SQL, RLS, Diario o Mi menú ni acceso remoto.
+
 ## 2026-12-15 — Mis alimentos durante la revalidación
 - [C] Foco, visibilidad y temporizador de 30 s disparaban una lectura que reemplazaba el inventario por un mensaje de carga. Se conserva el DOM por fila y se descartan respuestas obsoletas durante la suspensión. Primera ejecución 4/5: una prueba esperaba Agregar en Mi inventario. Se adaptó para verificar ambos contadores al cambiar de ámbito y se añadió el caso de interrupción en lote. Final: 6/6 inventory-layout y 1/1 revalidación de sesión compartida (same actor SIGNED_IN). DOM simulado, sin validación visual real ni despliegue.
 
