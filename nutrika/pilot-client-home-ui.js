@@ -59,9 +59,9 @@
 
   function mount(slots,{model=null,profiles=null,macros=null,log=null,TrackingUI=root.PilotTrackingUI,domain=root.PilotTrackingDomain,i18n=root.PilotClientI18n??fallbackI18n,
     document:doc=root.document,diaryAvailable=false,profileAvailable=false,navigate=null,logMacros=macros,weeklyMacros=macros,onRetry=null,now=()=>new Date()}){
-    let epoch=0,current=null,weeklyUI=null;
+    let epoch=0,current=null,weeklyUI=null,weightGoal=null;
     const t=(k,v)=>i18n.t(k,v);
-    const fmt=(n,d=1)=>Number(n).toLocaleString(i18n.locale(),{minimumFractionDigits:d,maximumFractionDigits:d});
+    const fmt=(n,d=1)=>Number(n).toLocaleString(i18n.locale(),{minimumFractionDigits:0,maximumFractionDigits:d});
     const dateLabel=(date,opts)=>{try{return new Intl.DateTimeFormat(i18n.locale(),{...opts,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));}catch{return date;}};
     const longDate=date=>dateLabel(date,{weekday:'long',day:'numeric',month:'long'});
     const shortDate=date=>dateLabel(date,{weekday:'short',day:'numeric',month:'short'});
@@ -76,7 +76,7 @@
     }
     function error(retry=onRetry){
       clear();const ticket=epoch;
-      for(const s of [slots.today,slots.progress]){
+      for(const s of [slots.progress??slots.today]){
         const p=node('p',t('state.error'),'tg-error');p.setAttribute('role','alert');s?.append(p);
         if(retry){const b=node('button',t('state.retry'),'tg-btn-ghost');b.type='button';b.addEventListener('click',()=>{if(ticket===epoch){b.disabled=true;retry();}});s?.append(b);}
       }
@@ -106,7 +106,7 @@
         const row=node('div',undefined,'tg-macro is-'+m.tone);
         const head=node('div',undefined,'tg-macro-head');
         const value=node('span',undefined,'tg-macro-value');
-        value.append(node('strong',hasValue(m.consumed)?fmt(m.consumed,0):'—','tg-num'),node('span',' / '+fmt(m.target,0)+(m.key==='kcal'?' kcal':' g')));
+        value.append(node('strong',hasValue(m.consumed)?fmt(m.consumed,m.key==='kcal'?0:1):'—','tg-num'),node('span',' / '+fmt(m.target,m.key==='kcal'?0:1)+(m.key==='kcal'?' kcal':' g')));
         head.append(node('span',t(m.label),'tg-macro-label'),value);
         const track=node('div',undefined,'tg-track'),fill=node('span',undefined,m.over?'is-over':'');fill.style.width=m.pct+'%';track.append(fill);
         track.setAttribute('role','progressbar');track.setAttribute('aria-label',t(m.label));track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax',String(m.target));track.setAttribute('aria-valuenow',String(m.consumed??0));
@@ -160,7 +160,7 @@
           const delta=entries.length>1?sum.latestWeight-sum.firstWeight:null;
           stats.append(stat(t('weight.current'),fmt(sum.latestWeight)+' kg',delta===null?null:chip((delta>0?'+':delta<0?'−':'±')+fmt(Math.abs(delta))+' kg',delta<0?'info':null)),
             stat(t('weight.firstRecord'),fmt(sum.firstWeight)+' kg'),
-            stat(t('weight.goal'),t('weight.goalPending'),null,'is-pending'));
+            stat(t('weight.goal'),weightGoal??t('weight.goalPending'),null,weightGoal?'':'is-pending'));
           weight.append(stats);
           if(entries.length>1){const spark=node('div',undefined,'tg-spark');spark.append(sparkline(entries,{h:60,grid:false,label:t('progress.title')}).chart);weight.append(spark);}
         }
@@ -265,7 +265,7 @@
       const grid=node('div',undefined,'tg-kpis');
       const delta=hasValue(sum.weekAvgWeight)&&hasValue(sum.prevAvgWeight)?sum.weekAvgWeight-sum.prevAvgWeight:null;
       grid.append(
-        kpi(t('week.adherence'),sum.hasGoal?sum.adherent+'/7':'—',profiles?((i18n.getLang?.()==='en'?'Evaluable closed days: ':'Días cerrados evaluables: ')+sum.evaluable+'/7 · '+(i18n.getLang?.()==='en'?'Missing data or goals are not failures.':'Sin datos u objetivo no se considera incumplimiento.')):sum.hasGoal?t('week.adherenceNote',{n:sum.complete}):t('week.noGoal'),sum.hasGoal&&sum.adherent>=5?'good':null),
+        kpi(t('week.adherence'),sum.evaluable?t(sum.evaluable===1?'week.evaluatedOne':'week.evaluated',{n:sum.adherent,total:sum.evaluable}):'—',t('week.adherenceNote',{n:sum.complete}),sum.evaluable&&sum.adherent===sum.evaluable?'good':null),
         kpi(t('week.avgWeight'),hasValue(sum.weekAvgWeight)?fmt(sum.weekAvgWeight)+' kg':'—',delta===null?(sum.latestWeight!==null?t('week.lastRecord',{v:fmt(sum.latestWeight)}):t('week.noWeight')):t('week.vsPrev',{d:(delta>0?'+':delta<0?'−':'±')+fmt(Math.abs(delta))})),
         kpi(t('week.habits'),t('week.days',{n:sum.habitDays}),sum.habitAnswered?t('week.habitsNote',{p:Math.round(sum.habitYes/sum.habitAnswered*100)}):t('week.noHabits'),sum.habitDays>=5?'good':null),
         kpi(t('week.streak'),sum.streak+' '+t(sum.streak===1?'week.day':'week.dayPlural'),t('week.streakNote'),sum.streak>=7?'good':null)
@@ -278,7 +278,7 @@
         details.addEventListener('toggle',()=>{if(details.open)weeklyUI.weekly(target,addDays(today,-6),weeklyMacros);else weeklyUI.clear();});
       }
       week.append(details);
-      const trend=card(t('progress.title'));trend.append(node('p',t('progress.sub'),'tg-sub'),trendChart(days));
+      const trend=card(t('progress.title'));trend.append(node('p',t('weight.goal')+' · '+(weightGoal??t('weight.goalPending'))),node('p',t('progress.sub'),'tg-sub'),trendChart(days));
       const habits=card(t('progress.habits'));habits.append(node('p',t('progress.habitsSub'),'tg-sub'),habitBars(days));
       const hist=card(t('history.title'),'tg-span-2');hist.append(node('p',t('history.sub'),'tg-sub'),historyList(days,goal));
       const g=node('div',undefined,'tg-grid');
@@ -295,7 +295,7 @@
         const m=goalRead.macros,big=node('div',undefined,'tg-pres');
         const kc=node('div',undefined,'tg-pres-kcal');kc.append(node('strong',fmt(m.kcal,0),'tg-num'),node('span',t('plan.kcalDay')));
         const ms=node('div',undefined,'tg-pres-macros');
-        for(const [key,label,tone] of MACROS){const d=node('div',undefined,'tg-pres-macro is-'+tone);d.append(node('span',t(label),'tg-stat-label'),node('strong',fmt(m[key],0)+' g','tg-num'));ms.append(d);}
+        for(const [key,label,tone] of MACROS){const d=node('div',undefined,'tg-pres-macro is-'+tone);d.append(node('span',t(label),'tg-stat-label'),node('strong',fmt(m[key])+' g','tg-num'));ms.append(d);}
         big.append(kc,ms);pres.append(chip(t('today.prescribed'),'info'),big);
         if(goalRead.effectiveFrom){const d=goalRead.effectiveFrom.slice(0,10);pres.append(node('p',t('plan.since',{d:dateLabel(d,{day:'numeric',month:'long',year:'numeric'}),r:goalRead.revision??'—'}),'tg-footnote'));}
       }
@@ -311,14 +311,23 @@
     }
 
     async function show(target,today){
-      loading();const ticket=epoch;
+      const same=current&&current.target.gymId===target.gymId&&current.target.clientId===target.clientId;
+      if(!same)loading();
+      const ticket=++epoch;
       try{
-        const [history,goalRead,profile]=await Promise.all([model?model.history(target,addDays(today,-(HISTORY_DAYS-1)),today):Promise.resolve(null),macros?macros.read(target):Promise.resolve(null),profiles?profiles.read(target):Promise.resolve(null)]);
+        const [history,goalRead,profile]=await Promise.all([model?model.history(target,addDays(today,-(HISTORY_DAYS-1)),today):Promise.resolve(null),macros&&!profiles?macros.read(target):Promise.resolve(null),profiles?profiles.read(target):Promise.resolve(null)]);
         if(ticket!==epoch)return;
+        const open=same&&slots.progress?.querySelector?.('details')?.open;
+        const y=root.scrollY;
+        weeklyUI?.clear();
         for(const s of Object.values(slots))s?.replaceChildren();
+        const kg=profile?.profile?.data?.pesoObjetivo;
+        weightGoal=Number.isFinite(kg)?(i18n.getLang?.()==='en'?fmt(kg/0.45359237)+' lb':fmt(kg)+' kg'):null;
         current={target,today};
         const days=profiles?bindTargets(history?.days??[],profile,today):history?.days??[],day=days.at(-1)??{date:today},goal=goalForDay(day,goalRead?.macros??null);
-        renderToday(today,day,goal,days);renderFood(day,goal);renderProgress(today,days,goal,target);renderPlan(target,goalRead);
+        renderToday(today,day,goal,days);renderFood(day,goal);renderProgress(today,days,goal,target);renderPlan(target,profile?.current??goalRead);
+        if(open)slots.progress.querySelector('details').open=true;
+        if(same&&Number.isFinite(y))root.scrollTo?.({top:y,behavior:'instant'});
       }catch{if(ticket===epoch)error(onRetry??(()=>show(target,today)));}
     }
     async function refresh(){if(current)await show(current.target,current.today);}

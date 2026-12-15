@@ -27,10 +27,11 @@
   ['1.725','Activo','Como referencia, 6–7 sesiones por semana de 45–75 minutos. Bastante tiempo de pie o caminando y movimiento frecuente durante el día.'],
   ['1.9','Muy activo','Entrenamiento intenso casi diario de 60–90 minutos o más, a veces dos sesiones, junto con trabajo físico o movimiento cotidiano muy elevado.']
  ];
- function mount(container,{model,targets,role,document:doc=root.document,onApproved=()=>{},i18n=locale.i18n}){
+ function mount(container,{model,targets,role,document:doc=root.document,onProfileSaved=()=>{},onApproved=()=>{},i18n=locale.i18n}){
   let epoch=0,validationEpoch=0,selected=null,visible=null;
   let lang=i18n.getLang(),bindings=new Map(),attributes=new Map(),unitBindings=[],redrawLanguage=()=>{};
-  const t=(s,v={})=>locale.t(s,v,lang);
+  const t=(s,v={})=>locale.t(s,Object.fromEntries(Object.entries(v).map(([k,value])=>[k,
+   typeof value!=='number'?value:/kcal|energy|gasto|tdee|^start$/i.test(k)?Math.round(value):['p','c','f','proteinG','carbsG','fatG'].includes(k)?Number(value.toFixed(1)):value])),lang);
   const text=(n,s,v={})=>{bindings.set(n,[s,v]);n.textContent=t(s,v);};
   const attribute=(n,key,s)=>{attributes.set(n,[key,s]);n.setAttribute(key,t(s));};
   const forget=n=>{bindings.delete(n);attributes.delete(n);for(const child of n.children??[])forget(child);};
@@ -40,7 +41,7 @@
   function suspend(){validationEpoch++;container.inert=true;}
   function changeLanguage(){
    const metrics=unitBindings.map(b=>b.read());lang=i18n.getLang();
-   for(const [n,[s,v]] of bindings)n.textContent=t(s,v);
+   for(const [n,[s,v]] of bindings)n.textContent=n.targetLabel?n.targetLabel():t(s,v);
    for(const [n,[key,s]] of attributes)n.setAttribute(key,t(s));
    unitBindings.forEach((b,i)=>b.show(metrics[i]));redrawLanguage();
   }
@@ -52,7 +53,7 @@
     container.replaceChildren();container.append(node('style',css),node('h2',role==='COACH'?'Perfil y revisión nutricional':'Perfil y objetivos'));
     if(!list.length){container.append(node('p','No hay clientes autorizados.'));return;}
     const select=node('select');attribute(select,'aria-label','Cliente y gimnasio');
-    list.forEach((t,i)=>{const o=node('option',t.label);o.value=String(i);select.append(o);});
+    list.forEach((t,i)=>{const o=node('option',t.label);o.targetLabel=()=>root.PilotClientShell?.targetLabel?.(t,role,i)??t.label;o.textContent=o.targetLabel();o.value=String(i);select.append(o);});
     let index=list.findIndex(t=>t.gymId===selected?.gymId&&t.clientId===selected?.clientId);if(index<0)index=0;
     select.value=String(index);selected=list[index];container.append(select);
     const detail=node('section');container.append(detail);
@@ -158,10 +159,12 @@
       internal=value;mode=lang;input.step='any';inchWrap.hidden=lang!=='en';inches.required=key==='estatura'&&lang==='en';
       if(key==='estatura'&&lang==='en'){
        input.min='3';input.max='7';input.step='1';const h=value===null?null:locale.units.cmToFeet(value);
-       input.value=h?String(h.feet):'';inches.value=h?String(Number(h.inches.toFixed(8))):'';
+       const rounded=h?Number(h.inches.toFixed(1)):0;
+       input.value=h?String(h.feet+(rounded===12?1:0)):'';inches.value=h?String(rounded===12?0:rounded):'';
       }else{
        const imperial=lang==='en';input.min=String(imperial?locale.units.kgToLb(min):min);input.max=String(imperial?locale.units.kgToLb(max):max);
-       input.value=value===null?'':String(imperial?Number(locale.units.kgToLb(value).toFixed(8)):value);
+       input.value=value===null?'':String(Number((imperial?locale.units.kgToLb(value):value).toFixed(1)));
+       if(imperial){input.min=String(Math.floor(Number(input.min)*10)/10);input.max=String(Math.ceil(Number(input.max)*10)/10);}
       }
       shown=input.value;shownInches=inches.value;
      };
@@ -182,7 +185,7 @@
    async function act(command,approved=false){
     if(ticket!==epoch||saving||uncertain||container.inert)return;saving=true;detail.inert=true;
     if(visible)visible.dirty=true;
-    try{await model.save({...target,operationId:model.newId(),...command});if(ticket!==epoch)return;if(approved)onApproved();await refresh();}
+    try{await model.save({...target,operationId:model.newId(),...command});if(ticket!==epoch)return;if(approved)onApproved();else if(command.kind==='PROFILE')onProfileSaved();await refresh();}
     catch{if(ticket===epoch){uncertain=true;save.disabled=true;text(feedback,'No se confirmó el guardado. Vuelve a consultar el estado antes de intentarlo de nuevo.');detail.append(button('Consultar estado',refresh));}}
     finally{saving=false;if(ticket===epoch)detail.inert=false;}
    }

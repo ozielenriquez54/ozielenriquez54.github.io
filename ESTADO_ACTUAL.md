@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-15 — Correcciones conjuntas del piloto
+- [U] Base publicada 43d719a. [C] Corrección conjunta local de estabilidad, Progreso, presentación bilingüe y alta de clientes. Ocho casos específicos aprobados. [H] Pendiente validar en preproducción con sesiones reales del piloto y confirmar la disponibilidad de reversión.
+
 ## 2026-12-15 — Apertura de Mi menú
 - [U] La selección persistía, pero había que consultar manualmente. [C] La apertura recupera la semana y ofrece generar si falta. Paquete local apertura-release-20261215 sobre d906c56. [H] Pendiente validación remota.
 

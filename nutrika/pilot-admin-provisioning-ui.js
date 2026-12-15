@@ -64,19 +64,19 @@
   function messageFor(code) { const fallback=MESSAGES[code] ?? 'No se pudo completar la operación. Intenta de nuevo.';return root.PilotAccessLocale?.message('provision',code,fallback)??fallback; }
 
   function mount(container, { client, document: doc = root.document }) {
-    let epoch = 0, busy = false;
+    let actor=null,epoch = 0, busy = false, signature=null, checking=0, translateOptions=()=>{};
     const bindings=new Map();let statusValue=null,statusNode=null;
     const node = (tag, text) => { const n = doc.createElement(tag); if (text !== undefined){const target=tag==='label'&&root.PilotAccessLocale?doc.createElement('span'):n;bindings.set(target,String(text));target.textContent=t(String(text));if(target!==n)n.append(target);} return n; };
     const setStatus=fn=>{statusValue=fn;if(statusNode)statusNode.textContent=fn();};
-    root.PilotClientShell?.onLanguageChange(()=>{for(const [n,value]of bindings)n.textContent=t(value);if(statusValue&&statusNode)statusNode.textContent=statusValue();});
+    root.PilotClientShell?.onLanguageChange(()=>{for(const [n,value]of bindings)n.textContent=t(value);translateOptions();if(statusValue&&statusNode)statusNode.textContent=statusValue();});
 
-    function clear() { epoch++;busy=false;bindings.clear();statusValue=null;statusNode=null;container.replaceChildren(); }
+    function clear() { checking++;actor=null;signature=null;translateOptions=()=>{};epoch++;busy=false;bindings.clear();statusValue=null;statusNode=null;container.replaceChildren(); }
 
     async function call(path, { method = 'POST', body: payload } = {}) {
       try {
       const session = await client.auth.getSession();
       const token = session.data?.session?.access_token;
-      if (!token) return { error: 'AUTH_REQUIRED' };
+      if (session.error || session.data?.session?.user?.id!==actor || !token) return { error: 'AUTH_REQUIRED' };
       const res = await fetch(path, {
         method, headers: payload ? { 'Content-Type': 'application/json; charset=utf-8', Authorization: 'Bearer ' + token } : { Authorization: 'Bearer ' + token },
         body: payload ? JSON.stringify(payload) : undefined,
@@ -96,18 +96,38 @@
       const id = session.data?.session?.user?.id;
       if (!id) return null;
       const memberships = await client.from('gym_memberships').select('gym_id,roles,active').eq('user_id', id).eq('active', true);
-      return (memberships.data ?? []).map(r => ({ gymId: r.gym_id, roles: r.roles ?? [] }));
+      if(memberships.error)return null;
+      const rows=(memberships.data??[]).filter(r=>r.active).map(r=>({gymId:r.gym_id,roles:r.roles??[],id}));
+      const gyms=rows.filter(r=>r.roles.some(role=>['OWNER','ADMIN'].includes(role))).map(r=>r.gymId);
+      if(gyms.length){
+        const [names,coaches]=await Promise.all([
+          client.from('gym_memberships').select('gym_id,gym:gyms(name)').eq('user_id',id).eq('active',true).in('gym_id',gyms).then(r=>r.error?[]:r.data).catch(()=>[]),
+          client.from('gym_memberships').select('gym_id,user_id,roles,active').in('gym_id',gyms).eq('active',true).contains('roles',['COACH']).then(r=>r.error?[]:r.data).catch(()=>[])
+        ]);
+        for(const row of rows){
+          row.name=names?.find(g=>g.gym_id===row.gymId)?.gym?.name;
+          const ids=(coaches??[]).filter(c=>c.active&&c.gym_id===row.gymId&&c.roles?.includes('COACH')).map(c=>c.user_id);
+          if(row.roles.includes('COACH'))ids.unshift(id);
+          row.coaches=[...new Set(ids.filter(Boolean))];
+        }
+      }
+      const after=await client.auth.getSession();
+      return !after.error&&after.data?.session?.user?.id===id?rows:null;
     }
 
     async function refresh() {
-      clear();
+      const attempt=++checking;
+      let ownRows = null;
+      try { ownRows = await ownActiveMemberships(); } catch { /* fail closed */ }
+      if(attempt!==checking)return;
+      const next=JSON.stringify(ownRows);
+      if(ownRows&&signature===next)return;
+      clear();actor=ownRows?.[0]?.id;signature=next;
       const ticket = epoch;
       const heading = node('h3', 'Agregar cliente'); container.append(heading);
       const status = node('p'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); container.append(status);
       statusNode=status;
 
-      let ownRows = null;
-      try { ownRows = await ownActiveMemberships(); } catch { /* se trata igual que "sin membresía" abajo */ }
       if (ticket !== epoch) return;
       if (!ownRows || ownRows.length === 0) { setStatus(()=>messageFor('INVALID_GYM')); return; }
       const eligible = ownRows.filter(r => r.roles.includes('OWNER') || r.roles.includes('ADMIN'));
@@ -123,7 +143,24 @@
       const form = doc.createElement('form');
       const nameField = node('label', 'Nombre '), nameInput = doc.createElement('input'); nameInput.required = true; nameInput.maxLength = 200; nameField.append(nameInput);
       const emailField = node('label', 'Correo '), emailInput = doc.createElement('input'); emailInput.type = 'email'; emailInput.required = true; emailField.append(emailInput);
-      const coachField = node('label', 'ID del coach asignado '), coachInput = doc.createElement('input'); coachInput.required = true; coachInput.maxLength = 64; coachField.append(coachInput);
+      const coachField = doc.createElement('label'), coachInput = doc.createElement('select'),caption=doc.createElement('span');
+      coachInput.required=true;coachField.append(caption,coachInput);
+      const candidates=()=>eligible.find(r=>r.gymId===gymId)?.coaches??[];
+      function showCoaches(){
+        const en=root.PilotClientI18n?.getLang()==='en',ids=candidates(),previous=coachInput.value;
+        caption.textContent=en?'Assigned coach':'Coach asignado';
+        coachInput.replaceChildren();
+        const placeholder=doc.createElement('option');placeholder.value='';
+        placeholder.textContent=ids.length?(en?'Select a coach':'Selecciona un coach'):(en?'No available coach':'Sin coach disponible');
+        coachInput.append(placeholder);
+        const self=eligible.find(r=>r.gymId===gymId)?.id;
+        for(const id of ids){
+          const option=doc.createElement('option');option.value=id;
+          option.textContent=id===self?(en?'Me':'Yo'):'Coach · '+id.slice(-8);
+          coachInput.append(option);
+        }
+        coachInput.value=ids.includes(previous)?previous:ids.includes(self)?self:'';
+      }
       const submit = node('button', 'Agregar cliente'); submit.type = 'submit';
       const resend = node('button', 'Reenviar invitación'); resend.type = 'button';
 
@@ -132,15 +169,19 @@
         const gymField = node('label', 'Gimnasio ');
         gymSelect = doc.createElement('select'); gymSelect.required = true;
         const placeholder = node('option','Selecciona un gimnasio…'); placeholder.value = ''; gymSelect.append(placeholder);
-        for (const row of eligible) { const opt = doc.createElement('option'); opt.value = row.gymId; opt.textContent = row.gymId; gymSelect.append(opt); }
+        for (const row of eligible) { const opt = doc.createElement('option'); opt.value = row.gymId; opt.textContent = row.name || 'Gym '+(eligible.indexOf(row)+1); gymSelect.append(opt); }
         gymSelect.value = '';
-        gymSelect.addEventListener('change', () => { gymId = gymSelect.value || null; });
+        gymSelect.addEventListener('change', () => { gymId = gymSelect.value || null;coachInput.value='';showCoaches(); });
         gymField.append(gymSelect);
         form.append(nameField, emailField, coachField, gymField, submit);
       } else {
         form.append(nameField, emailField, coachField, submit);
       }
-      container.append(form, resend);
+      translateOptions=()=>{
+        showCoaches();
+        if(gymSelect)eligible.forEach((r,i)=>{gymSelect.children[i+1].textContent=r.name||((root.PilotClientI18n?.getLang()==='en'?'Gym ':'Gimnasio ')+(i+1));});
+      };
+      translateOptions();container.append(form, resend);
 
       function setBusy(value) { busy = value; [nameInput, emailInput, coachInput, submit, resend, gymSelect].forEach(el => { if (el) el.disabled = value; }); }
 
@@ -154,7 +195,7 @@
       // Se sincroniza aquí explícitamente al mismo estado que al montar.
       function resetGymSelection() {
         if (gymSelect) gymSelect.value = '';
-        gymId = eligible.length === 1 ? eligible[0].gymId : null;
+        gymId = eligible.length === 1 ? eligible[0].gymId : null;showCoaches();
       }
 
       form.addEventListener('submit', async event => {
@@ -164,6 +205,7 @@
         // SIEMPRE de la selección explícita o del único gimnasio elegible,
         // nunca de un valor por defecto silencioso.
         if (!gymId || !eligible.some(r => r.gymId === gymId)) { setStatus(()=>t('Selecciona el gimnasio antes de continuar.')); return; }
+        if(!candidates().includes(coachInput.value))return;
         setBusy(true); setStatus(()=>t('Agregando…'));
         const result = await call('/api/admin/clients', { body: { name: nameInput.value.trim(), email: emailInput.value.trim(), coachId: coachInput.value.trim(), gymId } });
         if (ticket !== epoch) return;
@@ -191,7 +233,7 @@
       });
     }
 
-    return { clear, refresh };
+    return { clear, refresh, sessionChanged(id){if(actor!==id)clear();} };
   }
 
   const api = { mount };

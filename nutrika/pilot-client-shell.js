@@ -17,6 +17,11 @@
   }
   const storage={get(){try{return root.sessionStorage.getItem(tabKey);}catch{return null;}},set(v){try{root.sessionStorage.setItem(tabKey,v);}catch{}}};
 
+  function targetLabel(target,role,index){
+    const en=i18n?.getLang()==='en';
+    const person=role==='CLIENT'?(en?'My goals':'Mis objetivos'):target.clientName||(en?'Client ':'Cliente ')+(target.clientNumber??index+1);
+    return person+' · '+(target.gymName||((en?'Gym ':'Gimnasio ')+(target.gymNumber??1)));
+  }
   function applyLanguage(){
     if(!i18n)return;
     const lang=i18n.getLang();doc.documentElement.lang=lang;
@@ -69,6 +74,6 @@
     const access=$('pilot-access');
     if(access&&root.MutationObserver)new root.MutationObserver(()=>{if(access.hidden){closeLog();closeFood();}}).observe(access,{attributes:true,attributeFilter:['hidden']});
   }
-  root.PilotClientShell={navigate,showTab,currentTab:()=>currentTab,onTabChange(fn){tabListeners.push(fn);},openLog,closeLog,foodPanel,onLanguageChange(fn){listeners.push(fn);},applyLanguage};
+  root.PilotClientShell={navigate,showTab,targetLabel,currentTab:()=>currentTab,onTabChange(fn){tabListeners.push(fn);},openLog,closeLog,foodPanel,onLanguageChange(fn){listeners.push(fn);},applyLanguage};
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',init);else init();
 })(globalThis);

@@ -64,7 +64,8 @@
     function clear(){suspend();displayed=null;closePanel();inline=null;container.replaceChildren();foodsRoot?.replaceChildren();}
 
     // ---------- piezas ----------
-    function amountText(entry){return entry.foodSnapshot?.amountKind==='UNWEIGHED'||entry.quantity===null||entry.quantity===undefined?t('diary.unweighed'):fmt(entry.quantity,2)+' '+unitLabel(entry.unit);}
+    const foodName=f=>root.PilotInventory?.foodLabel?.(f,lang().getLang?.())??(f.displayName??'').replace(' (USDA FDC)','');
+    function amountText(entry){return entry.foodSnapshot?.amountKind==='UNWEIGHED'||entry.quantity===null||entry.quantity===undefined?t('diary.unweighed'):root.PilotInventory?.portion?.(entry.quantity,entry.unit,lang().getLang?.())??(fmt(entry.quantity,2)+' '+unitLabel(entry.unit));}
     function perReference(food){
       const n=food.nutrition??food;
       if(food.weighingBasis==='UNWEIGHED')return t('diary.unweighedFood');
@@ -80,7 +81,7 @@
     function summary(totals,goal){
       const c=node('section',undefined,'tg-card tg-food-summary');
       // Restante = objetivo − consumido, ambos redondeados como se muestran (sin descuadres de 1).
-      const consumed=k=>Math.round(Number(totals?.[k]??0)),pct=k=>goal?.[k]>0?Math.min(100,Math.round(consumed(k)/goal[k]*100)):0;
+      const consumed=k=>Number(Number(totals?.[k]??0).toFixed(k==='kcal'?0:1)),pct=k=>goal?.[k]>0?Math.min(100,Math.round(consumed(k)/goal[k]*100)):0;
       const head=node('div',undefined,'tg-food-kcal'),big=node('div',undefined,'tg-food-kcal-main');
       big.append(node('strong',fmt(consumed('kcal')),'tg-num'),node('span',goal?' / '+fmt(goal.kcal)+' kcal':' kcal','tg-muted'));
       head.append(big);
@@ -90,10 +91,10 @@
       const grid=node('div',undefined,'tg-food-macros');
       for(const [k,label,tone] of MACROS){
         const m=node('div',undefined,'tg-macro is-'+tone),top=node('div',undefined,'tg-macro-head'),value=node('span',undefined,'tg-macro-value');
-        value.append(node('strong',fmt(consumed(k)),'tg-num'),node('span',goal?' / '+fmt(goal[k])+' g':' g'));
+        value.append(node('strong',fmt(consumed(k),1),'tg-num'),node('span',goal?' / '+fmt(goal[k],1)+' g':' g'));
         top.append(node('span',t(label),'tg-macro-label'),value);m.append(top);
         if(goal){m.append(bar(pct(k),consumed(k)>goal[k],t(label),goal[k],consumed(k)));
-          const left=goal[k]-consumed(k);m.append(node('span',left>=0?t('diary.gLeft',{n:fmt(left)}):t('diary.gOver',{n:fmt(-left)}),'tg-muted'));}
+          const left=goal[k]-consumed(k);m.append(node('span',left>=0?t('diary.gLeft',{n:fmt(left,1)}):t('diary.gOver',{n:fmt(-left,1)}),'tg-muted'));}
         grid.append(m);
       }
       c.append(grid);
@@ -101,9 +102,9 @@
       return c;
     }
     function entryRow(entry,editable){
-      const food=entry.foodSnapshot?.definitionSnapshot??{},li=node('li',undefined,'tg-entry-item');
-      const body=node(editable?'button':'div',undefined,'tg-entry');if(editable){body.type='button';body.setAttribute('aria-label',t('diary.editEntry',{name:food.displayName}));body.addEventListener('click',()=>openEdit(entry));}
-      const info=node('span',undefined,'tg-entry-info');info.append(node('strong',food.displayName),node('span',amountText(entry),'tg-muted'));
+      const food={foodId:entry.foodId,revision:entry.foodRevision,...entry.foodSnapshot?.definitionSnapshot},li=node('li',undefined,'tg-entry-item');
+      const body=node(editable?'button':'div',undefined,'tg-entry');if(editable){body.type='button';body.setAttribute('aria-label',t('diary.editEntry',{name:foodName(food)}));body.addEventListener('click',()=>openEdit(entry));}
+      const info=node('span',undefined,'tg-entry-info');info.append(node('strong',foodName(food)),node('span',amountText(entry),'tg-muted'));
       body.append(info,node('span',fmt(entry.nutritionSnapshot?.kcal??0)+' kcal','tg-entry-kcal tg-num'));
       li.append(body);return li;
     }
@@ -154,8 +155,8 @@
         container.replaceChildren(top,summaryEl,meals,closing);
         if(foodsRoot){
           const search=node('input'),list=node('div');search.type='search';search.placeholder=t('diary.search');search.setAttribute('aria-label',t('diary.search'));
-          const draw=()=>{list.replaceChildren();for(const food of foods.filter(f=>f.displayName.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())).slice(0,RESULTS_LIMIT)){
-            const row=node('p');row.append(node('strong',food.displayName),node('span',' · '+perReference(food)));list.append(row);
+          const draw=()=>{list.replaceChildren();for(const food of foods.filter(f=>foodName(f).toLocaleLowerCase().includes(search.value.toLocaleLowerCase())).slice(0,RESULTS_LIMIT)){
+            const row=node('p');row.append(node('strong',foodName(food)),node('span',' · '+perReference(food)));list.append(row);
           }};
           search.value='';search.addEventListener('input',draw);draw();
           foodsRoot.replaceChildren(node('h1',t('nav.foods')),search,list,personalFoodForm(state,()=>MEALS[0]).details);foodsRoot.inert=false;
@@ -218,9 +219,9 @@
       const name=node('strong'),ref=node('span',undefined,'tg-muted'),note=node('p',undefined,'tg-pending');note.hidden=true;
       const qtyRow=node('label',undefined,'tg-qty');qtyRow.append(node('span',t('diary.quantity'),'tg-stat-label'),quantity,unit);
       form.append(qtyRow,save,message);detail.append(name,ref,note,form);
-      const rows=[];const matches=()=>{const q=search.value.trim().toLocaleLowerCase();return s.foods.filter(f=>f.displayName.toLocaleLowerCase().includes(q));};
+      const rows=[];const matches=()=>{const q=search.value.trim().toLocaleLowerCase();return s.foods.filter(f=>foodName(f).toLocaleLowerCase().includes(q));};
       function select(food){
-        selected=food;detail.hidden=false;name.textContent=food.displayName;ref.textContent=perReference(food);
+        selected=food;detail.hidden=false;name.textContent=foodName(food);ref.textContent=perReference(food);
         const unweighed=food.weighingBasis==='UNWEIGHED';quantity.disabled=unweighed;quantity.required=!unweighed;
         unit.textContent=unweighed?t('diary.unweighed'):unitLabel(food.referenceUnit??'');
         quantity.value=unweighed?'':food.referenceQuantity?String(food.referenceQuantity):'';
@@ -234,7 +235,7 @@
         for(const f of list.slice(0,RESULTS_LIMIT)){
           const li=node('li',undefined,'tg-result-item'+(selected?.foodId===f.foodId?' is-selected':''));rows.push([f,li]);
           const b=button(undefined,'tg-result',()=>select(f)),info=node('span',undefined,'tg-entry-info');
-          info.append(node('strong',f.displayName),node('span',perReference(f),'tg-muted'));b.append(info);
+          info.append(node('strong',foodName(f)),node('span',perReference(f),'tg-muted'));b.append(info);
           if(f.validationStatus==='PENDING_VALIDATION')b.append(node('span',t('diary.personal'),'tg-chip is-warn'));
           li.append(b);results.append(li);
         }
@@ -297,14 +298,14 @@
       const s=state;if(!s||s.day.status==='COMPLETE')return;
       const food=entry.foodSnapshot?.definitionSnapshot??{},meal=mealOf(entry);
       const r=panelRoot();r.replaceChildren();
-      const {head}=panelHead(food.displayName);
+      const {head}=panelHead(foodName(food));
       const body=node('div',undefined,'tg-sheet-body'),message=node('p',undefined,'tg-muted');message.setAttribute('role','status');
       body.append(node('p',(meal?t(meal.key):t('meal.other'))+' · '+amountText(entry)+' · '+fmt(entry.nutritionSnapshot?.kcal??0)+' kcal','tg-muted'));
       const unweighed=entry.foodSnapshot?.amountKind==='UNWEIGHED';
       if(unweighed)body.append(node('p',t('diary.unweighedEdit'),'tg-pending'));
       else{
         const form=node('form',undefined,'tg-pick-form'),amount=node('input'),qtyRow=node('label',undefined,'tg-qty'),save=node('button',t('diary.saveAmount'));
-        amount.type='number';amount.min='0.01';amount.step='any';amount.inputMode='decimal';amount.value=String(entry.quantity);amount.setAttribute('aria-label',t('diary.newAmount',{name:food.displayName}));save.type='submit';
+        amount.type='number';amount.min='0.01';amount.step='any';amount.inputMode='decimal';amount.value=String(entry.quantity);amount.setAttribute('aria-label',t('diary.newAmount',{name:foodName(food)}));save.type='submit';
         qtyRow.append(node('span',t('diary.quantity'),'tg-stat-label'),amount,node('span',unitLabel(entry.unit),'tg-unit'));
         form.append(qtyRow,save);body.append(form);
         form.addEventListener('submit',async event=>{event.preventDefault();

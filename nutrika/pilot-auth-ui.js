@@ -200,6 +200,7 @@
     });});
     client.auth.onAuthStateChange((event,session)=>{
       if(config.journeyAvailable===true&&['SIGNED_IN','USER_UPDATED'].includes(event)){
+        provisioningUI?.sessionChanged?.(session?.user?.id);
         if(macrosUI.sessionChanged)macrosUI.sessionChanged(session?.user?.id);else macrosUI.clear();
         if(!busy&&!updating&&!recoveryMode)setTimeout(()=>run(()=>auth.verify(),{revalidate:true}),0);
       }

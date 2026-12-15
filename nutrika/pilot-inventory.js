@@ -3,6 +3,34 @@
  // Presentation aliases for verified USDA profiles; snapshots remain unchanged.
  function foodLabel(food,lang='es'){
   const labels={
+   "usda:fdc:175177":["Tilapia cocida con calor seco","Tilapia, cooked with dry heat"],
+   "usda:fdc:173424":["Huevo entero duro","Whole egg, hard-boiled"],
+   "usda:fdc:172476":["Tofu regular","Regular tofu"],
+   "usda:fdc:167703":["Cottage 1% grasa, sin lactosa","Lactose-free cottage cheese, 1% fat"],
+   "usda:fdc:173904":["Avena regular o rápida, no fortificada","Regular or quick oats, unfortified"],
+   "usda:fdc:173241":["Tortilla de maíz mediana, 6 pulgadas","Medium corn tortilla, 6 inches"],
+   "usda:fdc:172688":["Pan integral comercial","Commercial whole wheat bread"],
+   "usda:fdc:169097":["Naranja cruda, variedades comerciales","Orange, raw"],
+   "usda:fdc:168201":["Manzana Red Delicious con piel","Red Delicious apple with skin"],
+   "usda:fdc:168877":["Arroz blanco de grano largo, enriquecido","Enriched long-grain white rice"],
+   "usda:fdc:169703":["Arroz integral de grano largo","Long-grain brown rice"],
+   "usda:fdc:171986":["Atún en agua, escurrido","Tuna in water, drained"],
+   "usda:fdc:170894":["Yogur griego natural 0%","Plain nonfat Greek yogurt"],
+   "usda:fdc:173735":["Frijoles negros cocidos","Cooked black beans"],
+   "usda:fdc:172421":["Lentejas cocidas","Cooked lentils"],
+   "usda:fdc:173757":["Garbanzos cocidos","Cooked chickpeas"],
+   "usda:fdc:168917":["Quinoa cocida","Cooked quinoa"],
+   "usda:fdc:168482":["Camote crudo","Raw sweet potato"],
+   "usda:fdc:170379":["Brócoli simple","Broccoli"],
+   "usda:fdc:168462":["Espinaca simple","Spinach"],
+   "usda:fdc:170393":["Zanahoria simple","Carrot"],
+   "usda:fdc:169291":["Calabacín simple","Zucchini"],
+   "usda:fdc:170457":["Tomate simple","Tomato"],
+   "usda:fdc:173944":["Plátano crudo","Raw banana"],
+   "usda:fdc:167762":["Fresas crudas","Raw strawberries"],
+   "usda:fdc:171705":["Aguacate crudo","Raw avocado"],
+   "usda:fdc:169910":["Mango crudo","Raw mango"],
+   "usda:fdc:171413":["Aceite de oliva","Olive oil"],
 "usda:fdc:172388":["Muslo de pollo sin piel — asado · pesar cocido","Skinless chicken thigh — roasted · weigh cooked"],
 "usda:fdc:171209":["Ribeye sin hueso — solo parte magra, a la parrilla","Boneless ribeye — separable lean only, grilled"],
 "usda:fdc:174693":["Filete de top sirloin sin hueso — solo parte magra, a la parrilla","Boneless top sirloin filet — separable lean only, grilled"],
@@ -16,8 +44,8 @@
    'usda:fdc:171477':['Pechuga de pollo sin piel — asada · pesar cocida','Skinless chicken breast — roasted · weigh cooked'],
    'usda:fdc:171496':['Pechuga de pavo sin piel — asada · pesar cocida','Skinless turkey breast — roasted · weigh cooked']
   };
-  const label=food.revision===1&&food.source?.provenance?.provider==='USDA FoodData Central'?labels[food.foodId]:null;
-  return label?label[lang==='en'?1:0]+' (USDA FDC)':food.displayName;
+  const label=(food.revision??1)===1?labels[food.foodId]:null;
+  return label?label[lang==='en'?1:0]:(food.displayName??food.name??'').replace(' (USDA FDC)','');
  }
  function createModel(client,fetchImpl=root.fetch.bind(root)){
   let epoch=0;
@@ -136,8 +164,8 @@
   function foodDetails(food){
    const detail=node('details'),source=food.source?.provenance??{};
    detail.append(node('summary',t('Información nutricional y fuente','Nutrition and source')));
-   detail.append(node('p',foodLabel(food,i18n?.getLang())),node('p',food.displayName));
-   const missing=t('No disponible','Not available'),value=k=>food[k]??missing;
+   detail.append(node('p',foodLabel(food,i18n?.getLang())));
+   const missing=t('No disponible','Not available'),value=k=>food[k]==null?missing:Number(food[k].toFixed(k==='kcal'?0:1));
    detail.append(node('p',`${value('kcal')} kcal · ${t('Proteínas','Protein')}: ${value('proteinG')} g · ${t('Carbohidratos','Carbs')}: ${value('carbsG')} g · ${t('Grasas','Fat')}: ${value('fatG')} g`));
    detail.append(node('p',`${t('Referencia','Reference')}: ${food.referenceQuantity??missing} ${food.referenceUnit??''} · ${t('Versión','Version')}: ${food.revision}`));
    const preparation={COOKED:t('Cocido','Cooked'),DRY:t('Seco','Dry'),RAW:t('Crudo','Raw'),AS_SOLD:t('Tal como se vende','As sold')};
@@ -151,10 +179,9 @@
    const row=node('article',undefined,'inv-row'),main=node('div',undefined,'inv-main'),label=foodLabel(food,i18n?.getLang()).replace(/ \(USDA FDC\)$/,'');
    const title=food.source?.provenance?.provider==='USDA FoodData Central'?label.split(' — ')[0]:label;
    main.append(node('h3',title));
-   const units={pieza:t('pieza','piece'),porcion:t('porción','serving'),taza:t('taza','cup')};
-   const reference=food.referenceQuantity==null?t('Sin referencia','No reference'):food.referenceQuantity+' '+(units[food.referenceUnit]??food.referenceUnit);
+   const reference=food.referenceQuantity==null?t('Sin referencia','No reference'):portion(food.referenceQuantity,food.referenceUnit,i18n?.getLang());
    main.append(node('p',reference+' · '+(food.validationStatus==='VALIDATED'?t('Validado','Validated'):t('Personal · sin validar','Personal · unvalidated')),'inv-meta'));
-   const fmt=k=>food[k]==null?'—':Number(food[k].toFixed(1)).toLocaleString(i18n?.getLang()==='en'?'en-US':'es-MX');
+   const fmt=k=>food[k]==null?'—':Number(food[k].toFixed(k==='kcal'?0:1)).toLocaleString(i18n?.getLang()==='en'?'en-US':'es-MX');
    const macros=node('div',undefined,'inv-macros');for(const [key,es,en,cls]of [['proteinG','Proteína','Protein','protein'],['carbsG','Carbs','Carbs','carbs'],['fatG','Grasa','Fat','fat']])macros.append(node('span',t(es,en)+' '+fmt(key)+' g','inv-'+cls));main.append(macros);
    const energy=node('div',undefined,'inv-energy');energy.append(node('strong',fmt('kcal')),node('small','kcal'));
    const actions=node('div',undefined,'inv-actions');
@@ -281,5 +308,12 @@
   root.PilotClientShell?.onLanguageChange(()=>{void refresh();});
   return {show,refresh,clear,suspend};
  }
- const api={createModel,mount,foodLabel};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotInventory=api;
+ function portion(quantity,unit,lang='es'){
+  const whole=Math.floor(quantity),fraction=quantity-whole;
+  const part=[[.25,'¼'],[.5,'½'],[.75,'¾'],[1/3,'⅓'],[2/3,'⅔'],[.125,'⅛'],[.375,'⅜'],[.625,'⅝'],[.875,'⅞']].find(([v])=>Math.abs(fraction-v)<1e-12);
+  const amount=part?(whole?whole+' ':'')+part[1]:quantity.toLocaleString(lang==='en'?'en-US':'es-MX',{maximumSignificantDigits:16});
+  const names={pieza:['pieza','piezas','piece','pieces'],porcion:['porción','porciones','serving','servings'],taza:['taza','tazas','cup','cups'],cucharada:['cucharada','cucharadas','tbsp','tbsp'],cucharadita:['cucharadita','cucharaditas','tsp','tsp']};
+  return amount+' '+(names[unit]?.[(lang==='en'?2:0)+(quantity===1?0:1)]??unit);
+ }
+ const api={createModel,mount,foodLabel,portion};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotInventory=api;
 })(globalThis);

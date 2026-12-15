@@ -1,5 +1,8 @@
 # Decisiones — Twogramms
 
+## 2026-12-15 — Correcciones conjuntas del piloto
+- [C] La revalidación comprueba sesión y destinos antes de liberar respuestas pendientes. Conserva las vistas con el mismo alcance y las limpia si cambia. Meta del perfil separada de mediciones, adherencia sobre días evaluables y redondeo solo de presentación. Alta con COACH activo del mismo gimnasio, con comprobación existente del servidor. Se usan nombres autorizados y etiquetas alternativas en su ausencia. Sin cambios de permisos ni nutrición.
+
 ## 2026-12-15 — Apertura de Mi menú
 - [C] La pestaña y su restauración consultan con readOnly y sin choices. Solo la acción explícita genera. Una semana incompatible se conserva sin ofrecerla como vigente. Un error ofrece reintento de lectura.
 

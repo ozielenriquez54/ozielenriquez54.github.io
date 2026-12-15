@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-15 — Correcciones conjuntas del piloto
+- [U] Se reportaron dos errores tras guardar peso y hábitos. [C] Se eliminó una lectura redundante y el descarte de respuestas por revalidación del mismo alcance. El manejador duplicaba el aviso en dos paneles. Ocho casos locales de pilot-joint.test.cjs aprobados, con datos simulados. Dos casos de aislamiento fallaron inicialmente porque la simulación liberaba la lista antes de solicitarla. Se corrigió la sincronización y se repitieron solo los fallidos junto con los nuevos. Sintaxis verificada. [H] Sin traza remota para atribuir los avisos a una solicitud concreta. Pendiente comprobar visibilidad real de nombres y coaches con permisos actuales.
+
 ## 2026-12-15 — Apertura de Mi menú
 - [C] La apertura solo mostraba un botón que combinaba consulta y generación. Se separó la lectura del snapshot vigente. En menu-open.test.cjs fallaron inicialmente el simulador sin foodLabel y el reintento oculto durante el manejo de error. Se corrigieron y pasaron los dos casos fallidos. Cinco casos locales aprobados en total, incluida apertura durante revalidación, restauración con cantidades, semana vacía, incompatibilidad y descarte tardío. Sin escrituras remotas.
 
