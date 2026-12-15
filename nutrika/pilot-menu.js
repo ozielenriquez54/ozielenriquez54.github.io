@@ -53,7 +53,7 @@
    return body.data;
   }
  }
- function mount(container,{model,document:doc=root.document,i18n=root.PilotClientI18n,onInventoryChanged=()=>{},onRecorded=()=>{},navigate=tab=>root.PilotClientShell?.showTab(tab)}){
+ function mount(container,{model,measures,document:doc=root.document,i18n=root.PilotClientI18n,onInventoryChanged=()=>{},onRecorded=()=>{},navigate=tab=>root.PilotClientShell?.showTab(tab)}){
   let target=null,data=null,epoch=0,busy=false,updates=[],selectionMessage=null;
   const lang=()=>i18n?.getLang()==='en'?1:0,t=(es,en)=>lang()?en:es;
   const n=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -62,7 +62,7 @@
   const macros=m=>`${number(Math.round(m.kcal))} kcal · ${t('Proteínas','Protein')} ${number(m.proteinG)} g · ${t('Carbohidratos','Carbs')} ${number(m.carbsG)} g · ${t('Grasas','Fat')} ${number(m.fatG)} g`;
   const selectable=()=>!data.weekly||['READY','SELECTION_UNRESOLVED'].includes(data.status);
   const selectionText=()=>data.status==='SELECTION_UNRESOLVED'?t('No se encontró un ajuste dentro del ±10 % con las porciones permitidas. Esta combinación no está aprobada; elige otra opción. Tu elección queda guardada para revisarla.','No adjustment within ±10% was found using the allowed portions. This combination is not approved; choose another option. Your choice is saved for review.'):t('Combinación dentro del ±10 % en calorías, proteínas, carbohidratos y grasas. Las cantidades pueden ajustarse en las cuatro comidas.','Combination within ±10% for calories, protein, carbs and fat. Amounts may be adjusted across all four meals.');
-  const ingredientText=ingredient=>{const f=ingredient.food,state={COOKED:t('pesar cocido','weigh cooked'),DRY:t('pesar seco','weigh dry'),RAW:t('pesar crudo','weigh raw'),READY_TO_EAT:t('listo para comer','ready to eat'),AS_SOLD:t('tal como se vende','as sold')};return (root.PilotInventory?.foodLabel(f,lang()?'en':'es')??f.displayName)+' — '+(ingredient.amount.kind==='UNWEIGHED'?t('sin pesar · política de verduras existente','unweighed · existing vegetable policy'):(root.PilotInventory?.portion?.(ingredient.amount.quantity,ingredient.amount.unit,i18n?.getLang())??(ingredient.amount.quantity+' '+ingredient.amount.unit))+' · '+(state[f.preparationState]??f.preparationState));};
+  const ingredientText=ingredient=>{const f=ingredient.food,state={COOKED:t('pesar cocido','weigh cooked'),DRY:t('pesar seco','weigh dry'),RAW:t('pesar crudo','weigh raw'),READY_TO_EAT:t('listo para comer','ready to eat'),AS_SOLD:t('tal como se vende','as sold')};return (root.PilotInventory?.foodLabel(f,lang()?'en':'es')??f.displayName)+' — '+(ingredient.amount.kind==='UNWEIGHED'?t('sin pesar · política de verduras existente','unweighed · existing vegetable policy'):(measures?.display(ingredient.amount.quantity,ingredient.amount.unit)??root.PilotInventory?.portion?.(ingredient.amount.quantity,ingredient.amount.unit,i18n?.getLang())??(ingredient.amount.quantity+' '+ingredient.amount.unit))+' · '+(state[f.preparationState]??f.preparationState));};
   let reading=false,needsRead=true,failedRead=false,notice;
   function loading(){
    notice.textContent=reading?t('Consultando menú…','Loading menu…'):'';
@@ -124,13 +124,15 @@
    const now=new Date();date.type='date';date.required=true;date.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');dateLabel.append(date);form.append(dateLabel,n('p',t('Confirma lo que realmente comiste. Puedes ajustar las cantidades.','Confirm what you actually ate. You can adjust quantities.')));
    for(const ingredient of option.ingredients){const f=ingredient.food,label=n('label',root.PilotInventory?.foodLabel(f,lang()?'en':'es')??f.displayName);
     if(ingredient.amount.kind==='UNWEIGHED'){label.append(n('span',t(' · sin pesar',' · unweighed')));fields.push(null);}
-    else{const input=n('input');input.type='number';input.required=true;input.min='0.01';input.step='any';input.value=String(ingredient.amount.quantity);input.setAttribute('aria-label',label.textContent+' ('+ingredient.amount.unit+')');label.append(input,n('span',' '+ingredient.amount.unit));fields.push(input);}form.append(label);
+    else{const input=n('input');input.type='number';input.required=true;input.min='0.01';input.step='any';input.value=String(ingredient.amount.quantity);input.setAttribute('aria-label',label.textContent);
+     const unit=n('span',' '+ingredient.amount.unit);label.append(input,unit);
+     fields.push(measures?.bind(input,unit,ingredient.amount.unit,ingredient.amount.quantity)??(()=>Number(input.value)));}form.append(label);
    }
    const save=n('button',t('Confirmar consumo','Confirm eaten'),'tg-btn');save.type='submit';form.append(save);
    form.append(button(t('Cancelar','Cancel'),()=>form.remove()));
    form.addEventListener('submit',async event=>{
     event.preventDefault();if(busy||form.reportValidity&&!form.reportValidity())return;
-    const ticket=epoch,ingredients=option.ingredients.map((i,index)=>({...i,amount:{...i.amount,...(fields[index]?{quantity:Number(fields[index].value)}:{})}}));busy=true;container.inert=true;
+    const ticket=epoch,ingredients=option.ingredients.map((i,index)=>({...i,amount:{...i.amount,...(fields[index]?{quantity:fields[index]()}:{})}}));busy=true;container.inert=true;
     let result;
     try{result=await model.recordMeal({...target},date.value,meal,ingredients);}
     catch{if(ticket===epoch){draw();container.append(n('p',t('No se pudo completar o confirmar el registro. Puede haber ingredientes guardados o una comida ya registrada. Revisa el Diario; al reintentar las mismas cantidades no se duplican.','The entry could not be completed or confirmed. Some ingredients or a meal may already be saved. Check Diary; retrying the same quantities does not duplicate entries.')),button(t('Ver Diario','View Diary'),()=>navigate('food')));}}
@@ -181,7 +183,10 @@
      const optionTotals=n('p',macros(option.totals));card.append(n('small',t('Opción ','Option ')+(index+1)),n('h3',option.name[lang()]),optionTotals);
      const pick=button(selected?t('✓ Seleccionada','✓ Selected'):t('Elegir esta opción','Choose this option'),()=>choose(option.id));pick.setAttribute('aria-pressed',String(selected));pick.disabled=selected||!selectable();card.append(pick);
      const details=n('details');details.append(n('summary',t('Ingredientes y receta','Ingredients and recipe')));
-     const list=n('ul');for(const ingredient of option.ingredients)list.append(n('li',ingredientText(ingredient)));details.append(list);
+     const list=n('ul');option.ingredients.forEach((ingredient,index)=>{
+      const item=n('li',ingredientText(ingredient));list.append(item);
+      measures?.watch(item,el=>{el.textContent=ingredientText(option.ingredients[index]);});
+     });details.append(list);
      const steps=n('ol');for(const step of option.steps)steps.append(n('li',step[lang()]));details.append(steps);card.append(details);
      const label=n('label',data.weekly?t('Cantidades de esta opción','Amounts for this option'):t('Porción de esta receta','Serving for this recipe')),select=n('select');select.style.maxWidth='100%';select.style.display='block';select.setAttribute('aria-label',label.textContent+': '+option.name[lang()]);
      for(const portion of meal.options.filter(o=>o.recipeId===option.recipeId)){const opt=n('option',(data.weekly?'':number(portion.factor)+'× · ')+number(Math.round((data.weekly?option:portion).totals.kcal))+' kcal');opt.value=portion.id;select.append(opt);}select.value=option.id;

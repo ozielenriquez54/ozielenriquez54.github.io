@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-15 — Unidades del piloto
+- [C] pilot-units.test.cjs cubrió conversiones, edición, recarga simulada, ES/EN, gráficas e historial, vista del coach, preferencias aisladas, referencia personal, Diario, verduras sin pesar y Mi menú. Ocho casos aprobados en total. En el primer intento de Mi menú faltó showTab en el simulador. Se completó el simulador y se repitió solo ese caso. Sintaxis local verificada. [H] Sin validación remota de esta versión.
+
 ## 2026-12-15 — Correcciones conjuntas del piloto
 - [U] Se reportaron dos errores tras guardar peso y hábitos. [C] Se eliminó una lectura redundante y el descarte de respuestas por revalidación del mismo alcance. El manejador duplicaba el aviso en dos paneles. Ocho casos locales de pilot-joint.test.cjs aprobados, con datos simulados. Dos casos de aislamiento fallaron inicialmente porque la simulación liberaba la lista antes de solicitarla. Se corrigió la sincronización y se repitieron solo los fallidos junto con los nuevos. Sintaxis verificada. [H] Sin traza remota para atribuir los avisos a una solicitud concreta. Pendiente comprobar visibilidad real de nombres y coaches con permisos actuales.
 

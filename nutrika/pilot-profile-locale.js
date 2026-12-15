@@ -2,8 +2,7 @@
  'use strict';
  const i18n=typeof module==='object'&&module.exports?require('./pilot-client-i18n.js'):root.PilotClientI18n;
  // Presentation conversions only. Stored data remains kg, cm and liters.
- const units={kgToLb:v=>v/0.45359237,lbToKg:v=>v*0.45359237,litersToOz:v=>v/0.0295735295625,ozToLiters:v=>v*0.0295735295625,
-  cmToFeet:v=>{const total=v/2.54,feet=Math.floor(total/12);return {feet,inches:total-feet*12};},feetToCm:(feet,inches)=>(feet*12+inches)*2.54};
+ const units=i18n.units;
  const pairs=[
  ['Consulta la fase confirmada y sus revisiones en Fase y evaluaciones del coach. Esta guía de cuatro semanas no indica avance real.','See the confirmed phase and its reviews under Phase and coach reviews. This four-week guide does not indicate actual progress.'],
  ['Tu reverse dieting · proyección','Your reverse diet · projection'],

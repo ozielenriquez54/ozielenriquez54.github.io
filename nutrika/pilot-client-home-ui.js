@@ -62,6 +62,9 @@
     let epoch=0,current=null,weeklyUI=null,weightGoal=null;
     const t=(k,v)=>i18n.t(k,v);
     const fmt=(n,d=1)=>Number(n).toLocaleString(i18n.locale(),{minimumFractionDigits:0,maximumFractionDigits:d});
+    const units=i18n.units??root.PilotClientI18n?.units??(typeof require==='function'?require('./pilot-client-i18n.js').units:null);
+    const weightText=v=>fmt(units.body(v,'kg',i18n.getLang?.()));
+    const suffix=()=> ' '+units.label('kg',i18n.getLang?.());
     const dateLabel=(date,opts)=>{try{return new Intl.DateTimeFormat(i18n.locale(),{...opts,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));}catch{return date;}};
     const longDate=date=>dateLabel(date,{weekday:'long',day:'numeric',month:'long'});
     const shortDate=date=>dateLabel(date,{weekday:'short',day:'numeric',month:'short'});
@@ -158,8 +161,8 @@
           const stats=node('div',undefined,'tg-stats');
           const stat=(label,value,note,cls)=>{const d=node('div',undefined,'tg-stat');d.append(node('span',label,'tg-stat-label'),node('strong',value,'tg-num'+(cls?' '+cls:'')));if(note)d.append(note);return d;};
           const delta=entries.length>1?sum.latestWeight-sum.firstWeight:null;
-          stats.append(stat(t('weight.current'),fmt(sum.latestWeight)+' kg',delta===null?null:chip((delta>0?'+':delta<0?'−':'±')+fmt(Math.abs(delta))+' kg',delta<0?'info':null)),
-            stat(t('weight.firstRecord'),fmt(sum.firstWeight)+' kg'),
+          stats.append(stat(t('weight.current'),weightText(sum.latestWeight)+suffix(),delta===null?null:chip((delta>0?'+':delta<0?'−':'±')+weightText(Math.abs(delta))+suffix(),delta<0?'info':null)),
+            stat(t('weight.firstRecord'),weightText(sum.firstWeight)+suffix()),
             stat(t('weight.goal'),weightGoal??t('weight.goalPending'),null,weightGoal?'':'is-pending'));
           weight.append(stats);
           if(entries.length>1){const spark=node('div',undefined,'tg-spark');spark.append(sparkline(entries,{h:60,grid:false,label:t('progress.title')}).chart);weight.append(spark);}
@@ -182,7 +185,7 @@
       const intake=day.intake,habitsMarked=marked(day);
       const adherence=intake?.status==='COMPLETE'&&goal?domain.dailyAdherence(intake,goal).status:null;
       const tasks=[
-        {key:'tasks.weight',state:!model?'unavailable':day.weight?'done':'pending',detail:day.weight?t('tasks.weightDone',{v:fmt(day.weight.weightKg)}):t('tasks.weightTodo')},
+        {key:'tasks.weight',state:!model?'unavailable':day.weight?'done':'pending',detail:day.weight?t('tasks.weightDone',{v:weightText(day.weight.weightKg)}):t('tasks.weightTodo')},
         {key:'tasks.habits',state:!model?'unavailable':day.habits?'done':'pending',detail:day.habits?t('tasks.habitsDone',{n:habitsMarked,total:HABITS.length}):t('tasks.habitsTodo')},
         {key:'tasks.food',state:!model&&!diaryAvailable?'unavailable':intake?.status==='COMPLETE'?'done':intake?'partial':'pending',
           detail:intake?.status==='COMPLETE'?t('tasks.foodClosed')+(adherence==='ADHERENT'?' · '+t('tasks.adherent'):adherence==='NOT_ADHERENT'?' · '+t('tasks.notAdherent'):''):intake?t('tasks.foodOpen'):t('tasks.foodTodo')}
@@ -223,9 +226,9 @@
     function kpi(label,value,note,tone){const c=node('div',undefined,'tg-kpi'+(tone?' is-'+tone:''));c.append(node('span',label,'tg-stat-label'),node('strong',value,'tg-num'),node('span',note,'tg-muted'));return c;}
     function trendChart(days){
       const entries=days.filter(d=>d.weight);if(entries.length<2)return node('p',t('progress.needTwo'),'tg-muted');
-      const vals=entries.map(d=>d.weight.weightKg),{chart,min,max}=sparkline(entries,{label:t('progress.title')+': '+fmt(vals[0])+' → '+fmt(vals.at(-1))+' kg'});
+      const vals=entries.map(d=>d.weight.weightKg),{chart,min,max}=sparkline(entries,{label:t('progress.title')+': '+weightText(vals[0])+' → '+weightText(vals.at(-1))+suffix()});
       const fig=node('figure',undefined,'tg-chart');
-      const axis=node('div',undefined,'tg-chart-axis');axis.append(node('span',shortDate(entries[0].date)),node('span',fmt(min)+'–'+fmt(max)+' kg'),node('span',shortDate(entries.at(-1).date)));
+      const axis=node('div',undefined,'tg-chart-axis');axis.append(node('span',shortDate(entries[0].date)),node('span',weightText(min)+'–'+weightText(max)+suffix()),node('span',shortDate(entries.at(-1).date)));
       const legend=node('figcaption',undefined,'tg-legend');legend.append(node('span',t('progress.daily'),'tg-key'),node('span',t('progress.avg'),'tg-key is-avg'));
       fig.append(chart,axis,legend);return fig;
     }
@@ -250,7 +253,7 @@
           food=fmt(intake.totals.kcal,0)+' kcal · '+(r.status==='ADHERENT'?t('history.in'):r.status==='NOT_ADHERENT'?t('history.out'):t('history.noGoal'));tone=r.status==='ADHERENT'?'info':r.status==='NOT_ADHERENT'?'warn':'muted';
         }else if(intake){food=t('history.open');}
         const cells=node('div',undefined,'tg-history-cells');
-        cells.append(node('span',d.weight?fmt(d.weight.weightKg)+' kg':'—','tg-num-sm'),chip(food,tone),node('span',d.habits?t('history.habits',{n:marked(d),total:HABITS.length}):t('history.noHabits'),'tg-muted'));
+        cells.append(node('span',d.weight?weightText(d.weight.weightKg)+suffix():'—','tg-num-sm'),chip(food,tone),node('span',d.habits?t('history.habits',{n:marked(d),total:HABITS.length}):t('history.noHabits'),'tg-muted'));
         const view=node('button',t('history.view'),'tg-btn-ghost tg-btn-sm');view.type='button';view.setAttribute('aria-label',t('history.view')+' · '+shortDate(d.date));
         view.addEventListener('click',()=>go({log:true,date:d.date}));
         li.append(node('span',shortDate(d.date),'tg-history-date'),cells,view);list.append(li);
@@ -266,7 +269,7 @@
       const delta=hasValue(sum.weekAvgWeight)&&hasValue(sum.prevAvgWeight)?sum.weekAvgWeight-sum.prevAvgWeight:null;
       grid.append(
         kpi(t('week.adherence'),sum.evaluable?t(sum.evaluable===1?'week.evaluatedOne':'week.evaluated',{n:sum.adherent,total:sum.evaluable}):'—',t('week.adherenceNote',{n:sum.complete}),sum.evaluable&&sum.adherent===sum.evaluable?'good':null),
-        kpi(t('week.avgWeight'),hasValue(sum.weekAvgWeight)?fmt(sum.weekAvgWeight)+' kg':'—',delta===null?(sum.latestWeight!==null?t('week.lastRecord',{v:fmt(sum.latestWeight)}):t('week.noWeight')):t('week.vsPrev',{d:(delta>0?'+':delta<0?'−':'±')+fmt(Math.abs(delta))})),
+        kpi(t('week.avgWeight'),hasValue(sum.weekAvgWeight)?weightText(sum.weekAvgWeight)+suffix():'—',delta===null?(sum.latestWeight!==null?t('week.lastRecord',{v:weightText(sum.latestWeight)}):t('week.noWeight')):t('week.vsPrev',{d:(delta>0?'+':delta<0?'−':'±')+weightText(Math.abs(delta))})),
         kpi(t('week.habits'),t('week.days',{n:sum.habitDays}),sum.habitAnswered?t('week.habitsNote',{p:Math.round(sum.habitYes/sum.habitAnswered*100)}):t('week.noHabits'),sum.habitDays>=5?'good':null),
         kpi(t('week.streak'),sum.streak+' '+t(sum.streak===1?'week.day':'week.dayPlural'),t('week.streakNote'),sum.streak>=7?'good':null)
       );
@@ -322,7 +325,7 @@
         weeklyUI?.clear();
         for(const s of Object.values(slots))s?.replaceChildren();
         const kg=profile?.profile?.data?.pesoObjetivo;
-        weightGoal=Number.isFinite(kg)?(i18n.getLang?.()==='en'?fmt(kg/0.45359237)+' lb':fmt(kg)+' kg'):null;
+        weightGoal=Number.isFinite(kg)?weightText(kg)+suffix():null;
         current={target,today};
         const days=profiles?bindTargets(history?.days??[],profile,today):history?.days??[],day=days.at(-1)??{date:today},goal=goalForDay(day,goalRead?.macros??null);
         renderToday(today,day,goal,days);renderFood(day,goal);renderProgress(today,days,goal,target);renderPlan(target,profile?.current??goalRead);

@@ -90,7 +90,7 @@
       'tasks.title':'Today’s check-in','tasks.weight':'Weight','tasks.habits':'Habits','tasks.food':'Food',
       'tasks.done':'Done','tasks.partial':'In progress','tasks.pending':'To do','tasks.unavailable':'Not connected',
       'tasks.allDone':'Logging complete. Nutrition goals are evaluated separately.','tasks.count':'{n} of {total} logged',
-      'tasks.weightDone':'{v} kg logged','tasks.weightTodo':'In the morning, after the bathroom, without clothes.',
+      'tasks.weightDone':'{v} lb logged','tasks.weightTodo':'In the morning, after the bathroom, without clothes.',
       'tasks.habitsDone':'{n} of {total} met','tasks.habitsTodo':'Water, steps, sleep, stress and training',
       'tasks.foodOpen':'Day open · close it in Food','tasks.foodClosed':'Day closed','tasks.foodTodo':'Add what you eat to your log',
       'tasks.adherent':'On target','tasks.notAdherent':'Off target',
@@ -122,7 +122,7 @@
       'unit.pieza':'piece','unit.porcion':'serving','unit.taza':'cup','unit.cucharada':'tablespoon','unit.cucharadita':'teaspoon',
       'food.title':'Today’s food','food.unavailable':'The food log is not enabled for your gym yet. Nothing is saved from here.',
       'week.evaluatedOne':'{n} of 1 day evaluated','week.evaluated':'{n} of {total} days evaluated','week.title':'Your week','week.sub':'Last 7 days, including today.','week.adherence':'Days on target','week.adherenceNote':'{n} complete food days; days without logs never count as misses',
-      'week.noGoal':'No active macro target','week.avgWeight':'Average weight','week.vsPrev':'{d} kg vs. previous week','week.lastRecord':'Last record: {v} kg','week.noWeight':'No records this week',
+      'week.noGoal':'No active macro target','week.avgWeight':'Average weight','week.vsPrev':'{d} lb vs. previous week','week.lastRecord':'Last record: {v} lb','week.noWeight':'No records this week',
       'week.habits':'Habits logged','week.habitsNote':'{p}% of marked habits met','week.noHabits':'No habits marked','week.days':'{n}/7 days',
       'week.streak':'Logging streak','week.streakNote':'Consecutive days with at least one log','week.day':'day','week.dayPlural':'days','week.detail':'Show detailed weekly summary',
       'progress.title':'Weight trend','progress.sub':'Last 30 days.','progress.daily':'Daily weight','progress.avg':'7-day moving average (more reliable than a single day)',
@@ -146,6 +146,32 @@
     return s.replace(/\{(\w+)\}/g,(_,k)=>vars[k]===undefined?'{'+k+'}':String(vars[k]));
   }
   function locale(lang=getLang()){return lang==='en'?'en-US':'es-MX';}
-  const api={STRINGS,t,getLang,setLang,locale};
+ const units={kgToLb:v=>v/0.45359237,lbToKg:v=>v*0.45359237,litersToOz:v=>v/0.0295735295625,ozToLiters:v=>v*0.0295735295625,
+  cmToFeet:v=>{const total=v/2.54,feet=Math.floor(total/12);return {feet,inches:total-feet*12};},feetToCm:(feet,inches)=>(feet*12+inches)*2.54};
+
+  // Keep the original metric number until the displayed value is edited.
+  units.body=(value,kind,lang=getLang())=>lang!=='en'?value:kind==='kg'?units.kgToLb(value):units.litersToOz(value);
+  units.label=(kind,lang=getLang())=>lang!=='en'?kind:kind==='kg'?'lb':'fl oz';
+  units.format=(value,kind,lang=getLang())=>units.body(value,kind,lang).toLocaleString(locale(lang),{maximumFractionDigits:1})+' '+units.label(kind,lang);
+  units.factor=unit=>unit==='oz'?28.349523125:unit==='fl oz'?29.5735295625:unit==='lb'?0.45359237:1;
+  units.bind=(input,initial,metric,unit)=>{
+    let raw=initial,shown,scale;
+    function read(){
+      if(input.value===shown)return raw;
+      if(input.value==='')return null;
+      const n=Number(input.value);
+      return metric==='L'&&scale==='fl oz'?units.ozToLiters(n):n*units.factor(scale);
+    }
+    function show(next){
+      if(scale!==undefined)raw=read();
+      scale=next;
+      const value=metric==='L'&&next==='fl oz'?units.litersToOz(raw):raw/units.factor(next);
+      input.value=raw==null?'':String(metric==='kg'||metric==='L'?Number(value.toFixed(1)):next===metric?raw:Number(value.toPrecision(8)));
+      shown=input.value;
+    }
+    show(unit);
+    return {read,show};
+  };
+  const api={STRINGS,t,getLang,setLang,locale,units};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotClientI18n=api;
 })(typeof globalThis==='object'?globalThis:this);

@@ -33,6 +33,7 @@
   const macros=()=>model(root.PilotMacrosService,role),profiles=()=>model(root.PilotProfileService);
   const keep=ui=>{uis.push(ui);return ui;};
   let home,diary,inventory,menu,observer;
+  const measures=root.PilotInventory?.createMeasures?.(doc);
   const identity=t=>({gymId:t.gymId,clientId:t.clientId});
   const refreshRecords=()=>active&&current?Promise.all([home?.show(identity(current),today()),diary?.refresh(),observer?.refresh()]):Promise.resolve();
   const reviews=keep(root.PilotReviews.mount(doc.getElementById('review-root'),{model:model(root.PilotReviews)}));
@@ -42,17 +43,17 @@
   }));
   doc.getElementById('macros-root').parentElement.hidden=true;
   if(role==='CLIENT'){
-   menu=keep(root.PilotMenu.mount(doc.getElementById('menu-root'),{model:model(root.PilotMenu),onInventoryChanged:()=>active&&inventory.refresh(),onRecorded:refreshRecords}));
+   menu=keep(root.PilotMenu.mount(doc.getElementById('menu-root'),{measures,model:model(root.PilotMenu),onInventoryChanged:()=>active&&inventory.refresh(),onRecorded:refreshRecords}));
    shell.onTabChange?.(tab=>{if(tab==='menu'&&current){if(active)void menu.open();else menu.deferRead();}});
-   inventory=keep(root.PilotInventory.mount(doc.getElementById('inventory-root'),{model:model(root.PilotInventory),onChanged:()=>active&&menu.clear()}));
+   inventory=keep(root.PilotInventory.mount(doc.getElementById('inventory-root'),{measures,model:model(root.PilotInventory),onChanged:()=>active&&menu.clear()}));
    const log=keep(root.PilotTrackingUI.mount(doc.getElementById('tracking-root'),{model:model(root.PilotTrackingService),profiles:profiles(),onSaved:()=>active&&home.refresh()}));
    home=keep(root.PilotClientHomeUI.mount({today:doc.getElementById('home-today-root'),progress:doc.getElementById('home-progress-root')},{model:model(root.PilotTrackingService),profiles:profiles(),macros:macros(),log,logMacros:macros(),weeklyMacros:macros(),diaryAvailable:true,profileAvailable:true,navigate:shell.navigate}));
-   diary=keep(root.PilotDiaryUI.mount(doc.getElementById('diary-root'),{model:model(root.PilotDiaryService),profiles:profiles(),macros:macros(),panel:shell.foodPanel(),onChanged:()=>active&&home.refresh()}));
+   diary=keep(root.PilotDiaryUI.mount(doc.getElementById('diary-root'),{measures,model:model(root.PilotDiaryService),profiles:profiles(),macros:macros(),panel:shell.foodPanel(),onChanged:()=>active&&home.refresh()}));
   }else{
    for(const e of doc.querySelectorAll('[data-tab="foods"], [data-tab="menu"]'))e.hidden=true;
-   observer=keep(root.PilotCoachObserver.mount({diary:doc.getElementById('diary-root'),progress:doc.getElementById('home-progress-root')},{model:model(root.PilotTrackingService),navigate:shell.navigate}));
+   observer=keep(root.PilotCoachObserver.mount({diary:doc.getElementById('diary-root'),progress:doc.getElementById('home-progress-root')},{measures,model:model(root.PilotTrackingService),navigate:shell.navigate}));
   }
-  function resetViews(){scope++;release();for(const ui of uis)ui.clear();for(const m of models)m.invalidate();}
+  function resetViews(){measures?.scope(null,null);scope++;release();for(const ui of uis)ui.clear();for(const m of models)m.invalidate();}
   function clear(){active=false;epoch++;targets.invalidate();current=null;actor=null;choices=[];resetViews();host.replaceChildren();}
   function suspend(){checking=true;active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();}
   function sessionChanged(userId){if(!userId||actor!==userId)clear();else suspend();}
@@ -93,6 +94,7 @@
     actor=session.user.id;choices=list;current=next??null;active=true;release();if(relabel)chrome();
     if(!current)return;
     if(changed){
+     measures?.scope(actor,current);
      menu?.show(current);
      if(menu&&shell.currentTab?.()==='menu')void menu.open();
      else shell.showTab('plan',{scroll:false});

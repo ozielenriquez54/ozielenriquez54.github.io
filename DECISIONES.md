@@ -1,5 +1,8 @@
 # Decisiones — Twogramms
 
+## 2026-12-15 — Unidades del piloto
+- [C] Peso e hidratación en kg/L o lb/fl oz estadounidenses según idioma. Los alimentos conservan su unidad base y admiten g/oz o ml/fl oz por dimensión. Sin inferir volumen a partir de peso. Preferencia local por cuenta, gimnasio y cliente. El valor métrico original se conserva al cambiar la presentación. Macros en gramos, energía en kcal, sin modificar reglas ni migraciones.
+
 ## 2026-12-15 — Correcciones conjuntas del piloto
 - [C] La revalidación comprueba sesión y destinos antes de liberar respuestas pendientes. Conserva las vistas con el mismo alcance y las limpia si cambia. Meta del perfil separada de mediciones, adherencia sobre días evaluables y redondeo solo de presentación. Alta con COACH activo del mismo gimnasio, con comprobación existente del servidor. Se usan nombres autorizados y etiquetas alternativas en su ausencia. Sin cambios de permisos ni nutrición.
 

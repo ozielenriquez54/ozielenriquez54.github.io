@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-15 — Unidades del piloto
+- [U] Base publicada 8e8a89f. En inglés Mi plan mostraba libras y el seguimiento seguía en kg. [C] Paquete local de unidades ES/EN para cliente y coach. Ocho casos específicos aprobados localmente. [H] Pendiente validar el despliegue y la reversión en el piloto aislado.
+
 ## 2026-12-15 — Correcciones conjuntas del piloto
 - [U] Base publicada 43d719a. [C] Corrección conjunta local de estabilidad, Progreso, presentación bilingüe y alta de clientes. Ocho casos específicos aprobados. [H] Pendiente validar en preproducción con sesiones reales del piloto y confirmar la disponibilidad de reversión.
 

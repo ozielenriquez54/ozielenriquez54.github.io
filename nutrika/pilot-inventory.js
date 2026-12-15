@@ -59,7 +59,7 @@
   }
   return {invalidate(){epoch++;},read:t=>request('/api/inventory?'+new URLSearchParams(t)),save:c=>request('/api/inventory',structuredClone(c)),createFood:c=>request('/api/inventory/personal-foods',structuredClone(c))};
  }
- function mount(container,{model,document:doc=root.document,i18n=root.PilotClientI18n,onChanged=()=>{},confirmRemoval=message=>root.confirm(message)}){
+ function mount(container,{model,measures,document:doc=root.document,i18n=root.PilotClientI18n,onChanged=()=>{},confirmRemoval=message=>root.confirm(message)}){
   let epoch=0,target=null,state=null,busy=false,query='',view=null,searchFrom=null,category='all';
   const pending=new Map(),removals=new Map();
   let updateBatch=()=>{},updateView=null,language=null,suspended=false,interrupted=false;
@@ -179,8 +179,10 @@
    const row=node('article',undefined,'inv-row'),main=node('div',undefined,'inv-main'),label=foodLabel(food,i18n?.getLang()).replace(/ \(USDA FDC\)$/,'');
    const title=food.source?.provenance?.provider==='USDA FoodData Central'?label.split(' — ')[0]:label;
    main.append(node('h3',title));
-   const reference=food.referenceQuantity==null?t('Sin referencia','No reference'):portion(food.referenceQuantity,food.referenceUnit,i18n?.getLang());
-   main.append(node('p',reference+' · '+(food.validationStatus==='VALIDATED'?t('Validado','Validated'):t('Personal · sin validar','Personal · unvalidated')),'inv-meta'));
+   const reference=()=>food.referenceQuantity==null?t('Sin referencia','No reference'):(measures?.display(food.referenceQuantity,food.referenceUnit)??portion(food.referenceQuantity,food.referenceUnit,i18n?.getLang()));
+   const description=()=>reference()+' · '+(food.validationStatus==='VALIDATED'?t('Validado','Validated'):t('Personal · sin validar','Personal · unvalidated'));
+   const meta=node('p',description(),'inv-meta');main.append(meta);
+   measures?.watch(meta,el=>{el.textContent=description();});
    const fmt=k=>food[k]==null?'—':Number(food[k].toFixed(k==='kcal'?0:1)).toLocaleString(i18n?.getLang()==='en'?'en-US':'es-MX');
    const macros=node('div',undefined,'inv-macros');for(const [key,es,en,cls]of [['proteinG','Proteína','Protein','protein'],['carbsG','Carbs','Carbs','carbs'],['fatG','Grasa','Fat','fat']])macros.append(node('span',t(es,en)+' '+fmt(key)+' g','inv-'+cls));main.append(macros);
    const energy=node('div',undefined,'inv-energy');energy.append(node('strong',fmt('kcal')),node('small','kcal'));
@@ -206,14 +208,16 @@
    field('profile',t('Estado del alimento','Food preparation'),null,[['AS_SOLD',t('Tal como se vende','As sold')],['COOKED_PROTEIN',t('Proteína cocida','Cooked protein')],['DRY',t('Seco','Dry')],['VEGETABLE_ZERO',t('Verdura sin pesar','Unweighed vegetable')]]);
    const qty=field('referenceQuantity',t('Cantidad de referencia','Reference quantity'),'number');qty.value='100';qty.min='0.01';
    field('referenceUnit',t('Unidad de referencia','Reference unit'),null,[['g','g'],['ml','ml'],['pieza',t('Pieza','Piece')],['porcion',t('Porción','Serving')],['taza',t('Taza','Cup')],['cucharada',t('Cucharada','Tablespoon')],['cucharadita',t('Cucharadita','Teaspoon')],['scoop','Scoop']]);
+   const reference=measures?.reference(qty,fields.referenceUnit);
    for(const [k,label] of [['kcal','kcal'],['proteinG',t('Proteínas (g)','Protein (g)')],['carbsG',t('Carbohidratos (g)','Carbs (g)')],['fatG',t('Grasas (g)','Fat (g)')]])field(k,label,'number');
-   const update=()=>{const unweighed=fields.profile.value==='VEGETABLE_ZERO';for(const k of ['referenceQuantity','referenceUnit','kcal','proteinG','carbsG','fatG'])fields[k].required=!unweighed;fields.sourceReference.required=fields.sourceKind.value==='MANUAL';};
+   const update=()=>{const unweighed=fields.profile.value==='VEGETABLE_ZERO';qty.disabled=fields.referenceUnit.disabled=unweighed;for(const k of ['referenceQuantity','referenceUnit','kcal','proteinG','carbsG','fatG'])fields[k].required=!unweighed;fields.sourceReference.required=fields.sourceKind.value==='MANUAL';};
    fields.profile.addEventListener('change',update);fields.sourceKind.addEventListener('change',update);
    form.append(node('p',t('Copia los valores para la cantidad de referencia. No inventes datos: se guardarán como pendientes de validar. Crear el alimento no registra consumo.','Copy values for the reference quantity. Do not invent data: they remain pending validation. Creating a food does not log consumption.')));
    const save=node('button',t('Crear alimento personal','Create personal food'));save.type='submit';form.append(save);
    form.addEventListener('submit',async event=>{event.preventDefault();if(busy||suspended||!state||form.reportValidity&&!form.reportValidity())return;const ticket=++epoch;busy=true;container.inert=true;
     const food=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
-    try{await model.createFood({...target,food});if(ticket===epoch){onChanged();busy=false;form.reset?.();update();await refresh();}}catch{if(ticket===epoch)error();}finally{if(ticket===epoch){busy=false;container.inert=false;}}
+    if(reference)Object.assign(food,food.profile==='VEGETABLE_ZERO'?{referenceQuantity:'',referenceUnit:''}:reference());
+    try{await model.createFood({...target,food});if(ticket===epoch){onChanged();busy=false;form.reset?.();reference?.reset();update();await refresh();}}catch{if(ticket===epoch)error();}finally{if(ticket===epoch){busy=false;container.inert=false;}}
    });details.append(form);return details;
   }
   function draw(){
@@ -303,6 +307,14 @@
     updateView();
    });updateView();
    const compact=node('style',`.inv-layout .inv-actions input[type=checkbox]{width:24px;height:24px;accent-color:#2563eb;cursor:pointer;margin:10px}.inv-layout .inv-actions input:focus-visible{outline:2px solid #2563eb;outline-offset:3px}.inv-layout .inv-batch{position:sticky;top:76px;z-index:2;width:100%;min-height:44px;margin:12px 0}.inv-layout .inv-row{padding:10px 0}.inv-layout section>h2{font-size:15px;margin:18px 0 4px}.inv-layout select.inv-search{margin-top:10px;padding:10px}.inv-layout .inv-actions .tg-btn{min-width:44px;width:44px;height:44px}.inv-layout .inv-actions{gap:0}.inv-layout .inv-toggle{margin-top:10px;background:#eff4ff;color:#2455bc}.inv-layout .inv-row{grid-template-columns:minmax(0,1fr) 65px 132px}@media(max-width:520px){.inv-layout .inv-row{grid-template-columns:minmax(0,1fr) 52px}.inv-layout .inv-actions{grid-column:1/-1;grid-row:3}}`);
+   if(measures){
+    const controls=node('div',undefined,'inv-heading');
+    for(const [base,title]of [['g',t('Peso de alimentos','Food weight')],['ml',t('Volumen','Volume')]]){
+     const label=node('label',title+' ');
+     label.append(measures.selector(base));controls.append(label);
+    }
+    container.append(controls);
+   }
    const personal=personalForm();personal.className='inv-personal';container.append(compact,filter,tabs,toggle,batch,batchNote,count,results,personal);
   }
   root.PilotClientShell?.onLanguageChange(()=>{void refresh();});
@@ -315,5 +327,81 @@
   const names={pieza:['pieza','piezas','piece','pieces'],porcion:['porción','porciones','serving','servings'],taza:['taza','tazas','cup','cups'],cucharada:['cucharada','cucharadas','tbsp','tbsp'],cucharadita:['cucharadita','cucharaditas','tsp','tsp']};
   return amount+' '+(names[unit]?.[(lang==='en'?2:0)+(quantity===1?0:1)]??unit);
  }
- const api={createModel,mount,foodLabel,portion};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotInventory=api;
+ // Preferences contain only display units. No food, quantity or measurement is stored here.
+ function createMeasures(doc,lang=()=>root.PilotClientI18n.getLang()){
+  const units=root.PilotClientI18n?.units??require('./pilot-client-i18n.js').units;
+  const choices={g:'oz',ml:'fl oz'};
+  let key=null,preferences={},revision=0;
+  const views=new WeakMap();
+  function watch(el,update){
+   el.setAttribute('data-food-measure','');
+   const ticket=revision;
+   views.set(el,()=>{if(ticket===revision)update(el);});
+   return el;
+  }
+  function scope(actor,target){
+   revision++;preferences={};key=actor&&target?'twogramms.units.'+JSON.stringify([actor,target.gymId,target.clientId]):null;
+   if(key)try{preferences=JSON.parse(root.localStorage?.getItem(key)??'{}')??{};}catch{}
+  }
+  const selected=base=>choices[base]&&preferences[base]===choices[base]?choices[base]:base;
+  function remember(base,unit){
+   if(!choices[base]||![base,choices[base]].includes(unit))return;
+   preferences={...preferences,[base]:unit};
+   for(const el of doc.querySelectorAll?.('[data-food-measure]')??[])views.get(el)?.();
+   if(key)try{root.localStorage?.setItem(key,JSON.stringify(preferences));}catch{}
+  }
+  function display(value,base){
+   const unit=selected(base);
+   if(unit===base)return portion(value,base,lang());
+   const amount=value/units.factor(unit);
+   return amount.toLocaleString(lang()==='en'?'en-US':'es-MX',{maximumFractionDigits:amount<0.01?6:3})+' '+unit;
+  }
+  function selector(base,change=()=>{}){
+   const select=doc.createElement('select'),ticket=revision;
+   select.setAttribute('aria-label',lang()==='en'?'Food unit ('+base+')':'Unidad de alimento ('+base+')');
+   for(const name of [base,choices[base]]){const opt=doc.createElement('option');opt.textContent=opt.value=name;select.append(opt);}
+   select.value=selected(base);
+   select.addEventListener('change',()=>{if(ticket!==revision)return;remember(base,select.value);change(select.value);});
+   return watch(select,el=>{if(el.value!==selected(base)){el.value=selected(base);change(el.value);}});
+  }
+  function bind(input,holder,base,value){
+   if(!choices[base])return ()=>Number(input.value);
+   const binding=units.bind(input,value,base,selected(base));
+   const update=unit=>{input.min=String(0.01/units.factor(unit));};
+   update(selected(base));
+   holder.replaceChildren(selector(base,unit=>{binding.show(unit);update(unit);}));
+   return binding.read;
+  }
+  function reference(input,select){
+   const metric=u=>u==='oz'?'g':u==='fl oz'?'ml':u;
+   const ticket=revision;
+   for(const name of Object.values(choices)){const opt=doc.createElement('option');opt.value=opt.textContent=name;select.append(opt);}
+   let base=metric(select.value||'g');
+   select.value=selected(base);
+   let binding=units.bind(input,Number(input.value),base,select.value);
+   input.min=String(0.01/units.factor(select.value));
+   watch(select,el=>{
+    if(choices[base]&&el.value!==selected(base)){
+     el.value=selected(base);binding.show(el.value);input.min=String(0.01/units.factor(el.value));
+    }
+   });
+
+   select.addEventListener('change',()=>{
+    if(ticket!==revision)return;
+    const unit=select.value;
+    if(metric(unit)===base)binding.show(unit);
+    else{
+     // A different dimension defines a new reference, never a guessed density.
+     base=metric(unit);
+     binding=units.bind(input,null,base,unit);
+    }
+    input.min=String(0.01/units.factor(unit));remember(base,unit);
+   });
+   const read=()=>({referenceQuantity:String(binding.read()??''),referenceUnit:base});
+   read.reset=()=>{base='g';select.value=selected(base);binding=units.bind(input,100,base,select.value);input.min=String(0.01/units.factor(select.value));};
+   return read;
+  }
+  return {scope,selected,display,selector,bind,reference,watch};
+ }
+ const api={createModel,mount,foodLabel,portion,createMeasures};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotInventory=api;
 })(globalThis);
