@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-15 — Mis alimentos durante la revalidación
+- [C] Foco, visibilidad y temporizador de 30 s disparaban una lectura que reemplazaba el inventario por un mensaje de carga. Se conserva el DOM por fila y se descartan respuestas obsoletas durante la suspensión. Primera ejecución 4/5: una prueba esperaba Agregar en Mi inventario. Se adaptó para verificar ambos contadores al cambiar de ámbito y se añadió el caso de interrupción en lote. Final: 6/6 inventory-layout y 1/1 revalidación de sesión compartida (same actor SIGNED_IN). DOM simulado, sin validación visual real ni despliegue.
+
 ## 2026-12-10 - Paquete aislado de Mi menu y compatibilidad de retorno
 - [C] Preparado menu-release-20261210/menu.patch sobre 79565deb6480287784d6a88fd8babd58ddd05a77: exactamente siete rutas, sin modificar el indice original. Seleccionados fixture/ayudantes y dos casos de variedad limitada; continuidad limitada a Mi menu. Cambios ajenos conservados en el workspace.
 - [C] Compatibilidad por lectura de 79565de: handler carga snapshot READY/SELECTION_UNRESOLVED sin regenerar; chooseWeekly acepta menos de tres opciones, conserva ajuste y tolerancia; store acepta ambos estados y metadatos adicionales. No se ejecuto rollback. Volver al codigo anterior deja seleccionables snapshots limitados ya persistidos, pero exige tres en generaciones nuevas y pierde avisos/recetas pendientes: NO restablece por completo el comportamiento anterior.

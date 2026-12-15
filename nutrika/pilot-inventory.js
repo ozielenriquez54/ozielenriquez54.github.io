@@ -31,41 +31,79 @@
   }
   return {invalidate(){epoch++;},read:t=>request('/api/inventory?'+new URLSearchParams(t)),save:c=>request('/api/inventory',structuredClone(c)),createFood:c=>request('/api/inventory/personal-foods',structuredClone(c))};
  }
- function mount(container,{model,document:doc=root.document,i18n=root.PilotClientI18n,onChanged=()=>{}}){
+ function mount(container,{model,document:doc=root.document,i18n=root.PilotClientI18n,onChanged=()=>{},confirmRemoval=message=>root.confirm(message)}){
   let epoch=0,target=null,state=null,busy=false,query='',view=null,searchFrom=null,category='all';
-  const pending=new Map();let updateBatch=()=>{};
+  const pending=new Map(),removals=new Map();
+  let updateBatch=()=>{},updateView=null,language=null,suspended=false,interrupted=false;
   const t=(es,en)=>i18n?.getLang()==='en'?en:es;
   const node=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   const button=(label,fn)=>{const b=node('button',label,'tg-btn');b.type='button';b.addEventListener('click',fn);return b;};
   const key=f=>f.foodId+'@'+f.revision;
-  function clear(){epoch++;model.invalidate();state=null;busy=false;pending.clear();container.inert=false;container.replaceChildren();}
-  async function show(next){if(target?.gymId!==next.gymId||target?.clientId!==next.clientId){clear();query='';view=null;searchFrom=null;category='all';}target={gymId:next.gymId,clientId:next.clientId};return refresh();}
-  function error(){state=null;container.replaceChildren(node('h1',t('Mis alimentos','My foods')),node('p',t('No se pudo confirmar el acceso o el guardado. Consulta el estado antes de repetir la operación.','Access or saving could not be confirmed. Check the state before repeating the operation.')),button(t('Consultar estado','Check state'),refresh));}
-  async function refresh(){
-   if(!target)return;epoch++;model.invalidate();state=null;busy=false;container.inert=false;const ticket=epoch,scope={...target};container.replaceChildren(node('p',t('Consultando inventario…','Loading inventory…')));
-   try{const data=await model.read(scope);if(ticket!==epoch)return;state=data;reconcile();draw();}catch{if(ticket===epoch){pending.clear();error();}}
+  let restoreFocus=null,checkAfterWrite=false;
+  function suspend(){
+   if(!suspended&&container.contains?.(doc.activeElement))restoreFocus=doc.activeElement;
+   epoch++;model.invalidate();suspended=true;container.inert=true;
+   if(busy){interrupted=true;checkAfterWrite=true;}
+   busy=false;
   }
-  function reconcile(){for(const [id,food] of pending)if(state.items.some(x=>x.selected&&x.food.foodId===id)||!state.foods.some(f=>key(f)===key(food)))pending.delete(id);}
-  async function addPending(){
-   if(busy||!state||!pending.size)return;const ticket=epoch,scope={...target};busy=true;container.inert=true;let changed=false;
+  function clear(){
+   suspend();target=null;state=null;updateView=null;interrupted=false;restoreFocus=null;checkAfterWrite=false;
+   pending.clear();removals.clear();query='';view=null;searchFrom=null;category='all';
+   container.replaceChildren();container.inert=false;
+  }
+  async function show(next){
+   if(target?.gymId!==next.gymId||target?.clientId!==next.clientId)clear();
+   target={gymId:next.gymId,clientId:next.clientId};return refresh();
+  }
+  function error(){
+   state=null;updateView=null;container.inert=false;
+   container.replaceChildren(node('h1',t('Mis alimentos','My foods')),node('p',t('No se pudo confirmar el acceso o el guardado. Consulta el estado antes de repetir la operación.','Access or saving could not be confirmed. Check the state before repeating the operation.')),button(t('Consultar estado','Check state'),refresh));
+  }
+  function display(){
+   reconcile();
+   if(!updateView||language!==i18n?.getLang()){language=i18n?.getLang();draw();}
+   else updateView();
+  }
+  async function refresh(){
+   if(!target||busy)return;
+   const ticket=++epoch;model.invalidate();
+   if(!state)container.replaceChildren(node('p',t('Consultando inventario…','Loading inventory…')));
    try{
-    // Recheck the inventory before the batch; each existing ADD remains versioned.
-    const current=await model.read(scope);if(ticket!==epoch)return;state=current;reconcile();
-    for(const food of [...pending.values()]){
-     if(ticket!==epoch)return;
+    const data=await model.read({...target});if(ticket!==epoch)return;
+    if(checkAfterWrite){checkAfterWrite=false;onChanged();}
+    state=data;suspended=false;container.inert=false;display();
+    if(restoreFocus&&doc.activeElement===doc.body&&container.contains(restoreFocus))restoreFocus.focus({preventScroll:true});
+    restoreFocus=null;
+   }catch{if(ticket===epoch){pending.clear();removals.clear();error();}}
+  }
+  function reconcile(){
+   for(const [id,food] of pending)if(state.items.some(x=>x.selected&&x.food.foodId===id)||!state.foods.some(f=>key(f)===key(food)))pending.delete(id);
+   for(const id of removals.keys())if(!state.items.some(x=>x.selected&&key(x.food)===id))removals.delete(id);
+  }
+  async function applyChanges(kind,foods,favorite){
+   if(busy||suspended||!state||!foods.length)return;
+   if(kind==='REMOVE'){
+    const names=foods.map(f=>foodLabel(f,i18n?.getLang())).join('\n');
+    if(!confirmRemoval(t('¿Retirar del inventario los siguientes alimentos?','Remove these foods from your inventory?')+'\n'+names))return;
+   }
+   const ticket=++epoch,scope={...target};busy=true;container.inert=true;interrupted=false;
+   let changed=false;
+   try{
+    const current=await model.read(scope);if(ticket!==epoch)return;
+    state=current;reconcile();
+    for(const food of foods){
      const prior=state.items.find(x=>key(x.food)===key(food));
-     const items=await model.save({...scope,kind:'ADD',foodId:food.foodId,foodRevision:food.revision,baseRevision:prior?.revision??0});
-     if(ticket!==epoch)return;state.items=items;pending.delete(food.foodId);changed=true;
+     if(kind==='ADD'?!pending.has(food.foodId):!prior?.selected)continue;
+     const items=await model.save({...scope,kind,foodId:food.foodId,foodRevision:food.revision,baseRevision:prior?.revision??0,...(kind==='FAVORITE'?{favorite}:{})});
+     if(ticket!==epoch)return;
+     state.items=items;changed=true;
+     if(kind==='ADD')pending.delete(food.foodId);
+     if(kind==='REMOVE')removals.delete(key(food));
     }
-    if(ticket===epoch){if(changed)onChanged();await refresh();}
+    if(changed)onChanged();
+    busy=false;display();
    }catch{if(ticket===epoch){if(changed)onChanged();error();}}
    finally{if(ticket===epoch){busy=false;container.inert=false;}}
-  }
-  async function change(kind,food,favorite){
-   if(busy||!state)return;const ticket=epoch;busy=true;container.inert=true;
-   const entry=state.items.find(x=>key(x.food)===key(food));
-   try{await model.save({...target,kind,foodId:food.foodId,foodRevision:food.revision,baseRevision:entry?.revision??0,...(kind==='FAVORITE'?{favorite}:{})});if(ticket===epoch){onChanged();await refresh();}}
-   catch{if(ticket===epoch)error();}finally{if(ticket===epoch)busy=false;container.inert=false;}
   }
   function foodDetails(food){
    const detail=node('details'),source=food.source?.provenance??{};
@@ -92,9 +130,15 @@
    const macros=node('div',undefined,'inv-macros');for(const [key,es,en,cls]of [['proteinG','Proteína','Protein','protein'],['carbsG','Carbs','Carbs','carbs'],['fatG','Grasa','Fat','fat']])macros.append(node('span',t(es,en)+' '+fmt(key)+' g','inv-'+cls));main.append(macros);
    const energy=node('div',undefined,'inv-energy');energy.append(node('strong',fmt('kcal')),node('small','kcal'));
    const actions=node('div',undefined,'inv-actions');
-   if(entry){const fav=button(entry.favorite?'★':'☆',()=>change('FAVORITE',food,!entry.favorite));fav.setAttribute('aria-label',(entry.favorite?t('Quitar favorito: ','Unfavorite: '):t('Marcar favorito: ','Favorite: '))+title);fav.setAttribute('aria-pressed',String(entry.favorite));const remove=button('−',()=>change('REMOVE',food));remove.setAttribute('aria-label',t('Retirar del inventario: ','Remove from inventory: ')+title);actions.append(fav,remove);}
-   else{const selected=state.items.some(x=>x.selected&&x.food.foodId===food.foodId),check=node('input');check.type='checkbox';check.checked=selected||pending.has(food.foodId);check.disabled=selected;check.setAttribute('aria-label',(selected?t('Ya seleccionado: ','Already selected: '):t('Seleccionar: ','Select: '))+title);check.addEventListener('change',()=>{if(busy||check.disabled)return;if(check.checked)pending.set(food.foodId,food);else pending.delete(food.foodId);updateBatch();});actions.append(check);}
-   const detail=foodDetails(food);detail.className='inv-details';row.append(main,energy,actions,detail);return row;
+   if(entry){const fav=button(entry.favorite?'★':'☆',()=>applyChanges('FAVORITE',[food],!entry.favorite));fav.setAttribute('aria-label',(entry.favorite?t('Quitar favorito: ','Unfavorite: '):t('Marcar favorito: ','Favorite: '))+title);fav.setAttribute('aria-pressed',String(entry.favorite));const remove=button('−',()=>applyChanges('REMOVE',[food]));remove.setAttribute('aria-label',t('Retirar del inventario: ','Remove from inventory: ')+title);const check=node('input');check.type='checkbox';check.checked=removals.has(key(food));
+    check.setAttribute('aria-label',t('Seleccionar para retirar: ','Select for removal: ')+title);
+    check.addEventListener('change',()=>{
+     if(busy||suspended)return;
+     if(check.checked)removals.set(key(food),food);else removals.delete(key(food));
+     updateBatch();
+    });actions.append(check,fav,remove);}
+   else{const selected=state.items.some(x=>x.selected&&x.food.foodId===food.foodId),check=node('input');check.type='checkbox';check.checked=selected||pending.has(food.foodId);check.disabled=selected;check.setAttribute('aria-label',(selected?t('Ya seleccionado: ','Already selected: '):t('Seleccionar: ','Select: '))+title);check.addEventListener('change',()=>{if(busy||suspended||check.disabled)return;if(check.checked)pending.set(food.foodId,food);else pending.delete(food.foodId);updateBatch();});actions.append(check);}
+   const detail=foodDetails(food);detail.className='inv-details';row.append(main,energy,actions,detail);return {element:row,check:actions.children[0]};
   }
   function personalForm(){
    const details=node('details'),form=node('form'),fields={};details.append(node('summary',t('Agregar alimento personal','Add personal food')));
@@ -112,9 +156,9 @@
    fields.profile.addEventListener('change',update);fields.sourceKind.addEventListener('change',update);
    form.append(node('p',t('Copia los valores para la cantidad de referencia. No inventes datos: se guardarán como pendientes de validar. Crear el alimento no registra consumo.','Copy values for the reference quantity. Do not invent data: they remain pending validation. Creating a food does not log consumption.')));
    const save=node('button',t('Crear alimento personal','Create personal food'));save.type='submit';form.append(save);
-   form.addEventListener('submit',async event=>{event.preventDefault();if(busy||!state||form.reportValidity&&!form.reportValidity())return;const ticket=epoch;busy=true;container.inert=true;
+   form.addEventListener('submit',async event=>{event.preventDefault();if(busy||suspended||!state||form.reportValidity&&!form.reportValidity())return;const ticket=++epoch;busy=true;container.inert=true;
     const food=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
-    try{await model.createFood({...target,food});if(ticket===epoch){onChanged();await refresh();}}catch{if(ticket===epoch)error();}finally{if(ticket===epoch)busy=false;container.inert=false;}
+    try{await model.createFood({...target,food});if(ticket===epoch){onChanged();busy=false;form.reset?.();update();await refresh();}}catch{if(ticket===epoch)error();}finally{if(ticket===epoch){busy=false;container.inert=false;}}
    });details.append(form);return details;
   }
   function draw(){
@@ -123,24 +167,91 @@
    const heading=node('div',undefined,'inv-heading');heading.append(node('h1',t('Mis alimentos','My foods')),button(t('Registrar comida en Diario','Log food in Diary'),()=>root.PilotClientShell?.showTab('food')));
    const search=node('input',undefined,'inv-search');search.type='search';search.value=query;search.placeholder=t('Buscar un alimento…','Search foods…');search.setAttribute('aria-label',t('Buscar alimentos','Search foods'));
    container.replaceChildren(styles,heading,node('p',t('Tu selección para los menús. Lo que comas, dentro o fuera del menú, regístralo en Diario.','Your selection for menus. Log what you eat in Diary, whether or not it is on your menu.'),'inv-intro'),search);
-   const selected=state.items.filter(x=>x.selected),favorites=selected.filter(x=>x.favorite);if(view===null)view=selected.length?'selected':'catalog';
+   if(view===null)view=state.items.some(x=>x.selected)?'selected':'catalog';
    const groups=[['COOKING_PROTEIN','Proteínas','Proteins'],['DAIRY','Lácteos','Dairy'],['DRY_STARCH','Cereales y almidones','Grains and starches'],['BREAD','Panes','Breads'],['FRUIT','Frutas','Fruits'],['VEGETABLE','Verduras','Vegetables'],['FAT','Grasas','Fats'],['OTHER','Otros y personales','Other and personal foods']];
    const groupId=f=>groups.some(([id])=>id===f.category)?f.category:'OTHER';
    const filter=node('select');filter.setAttribute('aria-label',t('Categoría nutricional','Nutrition category'));filter.className='inv-search';
    for(const [id,es,en] of [['all','Todas las categorías','All categories'],...groups]){const option=node('option',t(es,en));option.value=id;filter.append(option);}filter.value=category;
-   const batch=button('',addPending);batch.className='tg-btn inv-batch';
-   updateBatch=()=>{batch.textContent=t('Agregar '+pending.size+' alimentos al inventario','Add '+pending.size+' foods to inventory');batch.disabled=busy||pending.size===0;};updateBatch();
-   const batchNote=node('p',t('Las casillas se conservan entre búsquedas y categorías. Se guardan al agregar; si una operación falla, consulta el estado para continuar con los pendientes.','Checkbox selections stay across searches and categories. They are saved when added; if an operation fails, check the state to continue with pending items.'),'inv-count');
-   const tabs=node('div',undefined,'inv-tabs'),count=node('p',undefined,'inv-count'),results=node('div');
-   const renderResults=()=>{const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const source=view==='catalog'?state.foods.map(food=>({food})):view==='favorites'?favorites:selected;const unique=new Map(source.map(x=>[key(x.food),x]));const rows=[...unique.values()].filter(x=>(category==='all'||groupId(x.food)===category)&&normalize(foodLabel(x.food,i18n?.getLang())+' '+x.food.displayName).includes(normalize(query)));count.textContent=rows.length+' '+t('alimentos','foods');results.replaceChildren();for(const [id,es,en] of groups){const matches=rows.filter(x=>groupId(x.food)===id);if(!matches.length)continue;const section=node('section');section.append(node('h2',t(es,en)));for(const x of matches)section.append(card(x.food,view==='catalog'?null:x));results.append(section);}if(!rows.length)results.append(node('p',t('No hay alimentos aquí. Busca en Catálogo o agrega un alimento personal.','No foods here. Search Catalog or add a personal food.')));};
-   filter.addEventListener('change',()=>{category=filter.value;renderResults();});
-   const tabButtons=[];for(const [id,label]of [['selected',t('Mi inventario','My inventory')+' ('+selected.length+')'],['catalog',t('Catálogo','Catalog')],['favorites',t('Favoritos','Favorites')+' ('+favorites.length+')']]){const btn=button(label,()=>{view=id;query='';search.value='';searchFrom=id;for(const [key,b]of tabButtons)b.setAttribute('aria-pressed',String(key===view));renderResults();});btn.setAttribute('aria-pressed',String(id===view));tabButtons.push([id,btn]);tabs.append(btn);}
-   search.addEventListener('input',()=>{if(!query.trim())searchFrom=view;query=search.value;view=query.trim()?'catalog':searchFrom;for(const [key,b]of tabButtons)b.setAttribute('aria-pressed',String(key===view));renderResults();});renderResults();
-   const compact=node('style',`.inv-layout .inv-actions input[type=checkbox]{width:24px;height:24px;accent-color:#2563eb;cursor:pointer;margin:10px}.inv-layout .inv-actions input:focus-visible{outline:2px solid #2563eb;outline-offset:3px}.inv-layout .inv-batch{position:sticky;bottom:76px;z-index:2;width:100%;min-height:44px;margin:12px 0}.inv-layout .inv-row{padding:10px 0}.inv-layout section>h2{font-size:15px;margin:18px 0 4px}.inv-layout select.inv-search{margin-top:10px;padding:10px}.inv-layout .inv-actions .tg-btn{min-width:44px;width:44px;height:44px}.inv-layout .inv-actions{gap:0}`);
-   const personal=personalForm();personal.className='inv-personal';container.append(compact,filter,tabs,batch,batchNote,count,results,personal);
+   const batch=button('',()=>view==='catalog'?applyChanges('ADD',[...pending.values()]):applyChanges('REMOVE',[...removals.values()]));
+   batch.className='tg-btn inv-batch';
+   const batchNote=node('p','','inv-count'),tabs=node('div',undefined,'inv-tabs'),count=node('p',undefined,'inv-count'),results=node('div');
+   const toggle=button('',()=>{
+    const map=view==='catalog'?pending:removals;
+    const unmark=visible.every(([id])=>map.has(id));
+    for(const [id,food] of visible)if(unmark)map.delete(id);else map.set(id,food);
+    updateView();
+   });
+   toggle.className='tg-btn inv-toggle';
+   const tabButtons=new Map(),sections=new Map(),cache=new Map();
+   const empty=node('p',t('No hay alimentos aquí. Busca en Catálogo o agrega un alimento personal.','No foods here. Search Catalog or add a personal food.'));
+   let visible=[];
+   const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
+   updateBatch=()=>{
+    const adding=view==='catalog',map=adding?pending:removals,n=map.size;
+    setText(batch,adding?t('Agregar '+n+' alimentos al inventario','Add '+n+' foods to inventory'):t('Retirar seleccionados ('+n+')','Remove selected ('+n+')'));
+    batch.disabled=busy||!n;
+    toggle.disabled=!visible.length;
+    setText(toggle,visible.length&&visible.every(([id])=>map.has(id))?t('Desmarcar visibles','Uncheck visible'):t('Seleccionar visibles','Select visible'));
+    setText(batchNote,interrupted?t('Se interrumpió el guardado. Revisa los pendientes antes de continuar.','Saving was interrupted. Review pending selections before continuing.'):
+     adding?t('La selección se conserva entre búsquedas y categorías.','Selections carry over across searches and categories.'):t('Marca los alimentos que quieras retirar. Podrás revisarlos antes de confirmar.','Check foods to remove. You can review them before confirming.'));
+   };
+   // Keep unchanged rows mounted, including their open details and focused controls.
+   function sync(parent,nodes){
+    const wanted=new Set(nodes);
+    if(parent.children.length===nodes.length&&nodes.every((n,i)=>parent.children[i]===n))return;
+    if(!parent.insertBefore){parent.replaceChildren(...nodes);return;}
+    for(const child of Array.from(parent.children))if(!wanted.has(child))child.remove();
+    nodes.forEach((child,i)=>{if(parent.children[i]!==child)parent.insertBefore(child,parent.children[i]??null);});
+   }
+   const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+   const matches=f=>normalize(foodLabel(f,i18n?.getLang())+' '+f.displayName).includes(normalize(query));
+   for(const id of ['selected','catalog','favorites']){
+    const btn=button('',()=>{view=id;query='';search.value='';searchFrom=id;updateView();});
+    tabButtons.set(id,btn);tabs.append(btn);
+   }
+   updateView=()=>{
+    const selected=state.items.filter(x=>x.selected),favorites=selected.filter(x=>x.favorite);
+    const owned=new Set(selected.map(x=>x.food.foodId)),adding=view==='catalog';
+    setText(tabButtons.get('selected'),t('Mi inventario','My inventory')+' ('+selected.length+')');
+    setText(tabButtons.get('catalog'),t('Catálogo','Catalog'));
+    setText(tabButtons.get('favorites'),t('Favoritos','Favorites')+' ('+favorites.length+')');
+    for(const [id,b] of tabButtons)b.setAttribute('aria-pressed',String(id===view));
+    const source=adding?state.foods.map(food=>({food})):view==='favorites'?favorites:selected;
+    const rows=[...new Map(source.map(x=>[key(x.food),x])).values()].filter(x=>(category==='all'||groupId(x.food)===category)&&matches(x.food));
+    setText(count,rows.length+' '+t('alimentos','foods'));
+    const blocks=[],used=new Set();visible=[];
+    for(const [id,es,en] of groups){
+     const entries=rows.filter(x=>groupId(x.food)===id);if(!entries.length)continue;
+     if(!sections.has(id))sections.set(id,{section:node('section'),heading:node('h2',t(es,en))});
+     const {section,heading}=sections.get(id),nodes=[heading];
+     for(const entry of entries){
+      const food=entry.food,k=key(food),disabled=adding&&owned.has(food.foodId);
+      if(!disabled)visible.push([adding?food.foodId:k,food]);
+      const signature=JSON.stringify([view,disabled,entry.favorite,food]);
+      let row=cache.get(k);
+      if(row?.signature!==signature){
+       row={signature,...card(food,adding?null:entry)};cache.set(k,row);
+      }
+      row.check.checked=adding?disabled||pending.has(food.foodId):removals.has(k);
+      used.add(k);nodes.push(row.element);
+     }
+     sync(section,nodes);blocks.push(section);
+    }
+    for(const k of cache.keys())if(!used.has(k))cache.delete(k);
+    sync(results,blocks.length?blocks:[empty]);updateBatch();
+   };
+   filter.addEventListener('change',()=>{category=filter.value;updateView();});
+   search.addEventListener('input',()=>{
+    if(!query.trim())searchFrom=view;
+    query=search.value;view=searchFrom;
+    if(query.trim()&&!removals.size&&!state.items.some(x=>x.selected&&(view!=='favorites'||x.favorite)&&matches(x.food)))view='catalog';
+    updateView();
+   });updateView();
+   const compact=node('style',`.inv-layout .inv-actions input[type=checkbox]{width:24px;height:24px;accent-color:#2563eb;cursor:pointer;margin:10px}.inv-layout .inv-actions input:focus-visible{outline:2px solid #2563eb;outline-offset:3px}.inv-layout .inv-batch{position:sticky;top:76px;z-index:2;width:100%;min-height:44px;margin:12px 0}.inv-layout .inv-row{padding:10px 0}.inv-layout section>h2{font-size:15px;margin:18px 0 4px}.inv-layout select.inv-search{margin-top:10px;padding:10px}.inv-layout .inv-actions .tg-btn{min-width:44px;width:44px;height:44px}.inv-layout .inv-actions{gap:0}.inv-layout .inv-toggle{margin-top:10px;background:#eff4ff;color:#2455bc}.inv-layout .inv-row{grid-template-columns:minmax(0,1fr) 65px 132px}@media(max-width:520px){.inv-layout .inv-row{grid-template-columns:minmax(0,1fr) 52px}.inv-layout .inv-actions{grid-column:1/-1;grid-row:3}}`);
+   const personal=personalForm();personal.className='inv-personal';container.append(compact,filter,tabs,toggle,batch,batchNote,count,results,personal);
   }
   root.PilotClientShell?.onLanguageChange(()=>{void refresh();});
-  return {show,refresh,clear};
+  return {show,refresh,clear,suspend};
  }
  const api={createModel,mount,foodLabel};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotInventory=api;
 })(globalThis);

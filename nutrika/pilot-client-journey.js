@@ -45,7 +45,7 @@
   }
   function resetViews(){for(const ui of uis)ui.clear();for(const m of models)m.invalidate();}
   function clear(){active=false;epoch++;targets.invalidate();current=null;actor=null;choices=[];resetViews();host.replaceChildren();}
-  function suspend(){active=false;epoch++;profile.suspend?.();targets.invalidate();for(const m of models)m.invalidate();}
+  function suspend(){active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();for(const m of models)m.invalidate();}
   function sessionChanged(userId){if(!userId||actor!==userId)clear();else suspend();}
   function chrome(){
    host.replaceChildren();if(!active)return;
@@ -58,7 +58,7 @@
    label.append(select);host.append(label);
   }
   async function refresh(requested=null){
-   const ticket=++epoch;active=false;profile.suspend?.();targets.invalidate();
+   const ticket=++epoch;active=false;profile.suspend?.();inventory?.suspend?.();targets.invalidate();
    try{
     const before=await client.auth.getSession(),session=before.data?.session;
     if(before.error||!session?.user?.id)throw Error();
