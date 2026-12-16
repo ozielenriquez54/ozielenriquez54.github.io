@@ -29,6 +29,43 @@ function dom(){const make=tag=>({style:{},tagName:tag,children:[],listeners:{},d
 const find=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>find(c,p))];
 const tick=()=>new Promise(r=>setImmediate(r));
 
+test('coach names are optional, limited to listed gym/client pairs and never sent to a client',async()=>{
+ const actor='10000000-0000-4000-a000-000000000001';
+ const tables={gym_memberships:[{id:'m',user_id:actor,gym_id:'g',active:true,roles:['COACH','CLIENT']}],
+  clients:['a','b','c','d','other'].map(id=>({id,gym_id:'g',membership_id:id==='other'?'m':id})),
+  coach_clients:['a','b','c','d'].map(client_id=>({gym_id:'g',client_id,coach_membership_id:'m',active:true}))};
+ const client={auth:{getUser:async()=>({data:{user:{id:actor}}})},from(table){return {select(){return this;},eq(){return this;},then(resolve){resolve({data:tables[table]});}};}};
+ const calls=[];
+ const service=require('../server/manual-macros-service.cjs').createManualMacrosService({createSession:()=>client,readClientNames:async id=>{
+  calls.push(id);if(calls.length>1)throw Error('offline');
+  return [['g','a',' Demo '],['another','b','Wrong gym'],['g','c','private@example.invalid'],['g','d',actor],['g','other','Wrong client']].map(([gym_id,client_id,client_name])=>({gym_id,client_id,client_name}));
+ }});
+ const list=role=>service.list({token:'synthetic',role});
+ assert.deepEqual((await list('COACH')).map(t=>t.clientName),['Demo',undefined,undefined,undefined]);
+ assert.deepEqual((await list('CLIENT')).map(t=>t.clientName),[undefined]);
+ assert.deepEqual(calls,[actor]);
+ assert.equal((await list('COACH')).filter(t=>!t.clientName).length,4);
+});
+
+for(const [status,id,es,en] of [
+ ['INITIAL','v','Objetivos iniciales activos de Nutrika','Active initial targets from Nutrika'],
+ ['INITIAL','previous','Cálculo inicial anterior de Nutrika','Previous initial calculation from Nutrika'],
+ ['PENDING',null,'pendiente de revisión','pending review'],
+ ['APPROVED','v','aprobada','approved']
+])test('coach status '+status+' '+id,async()=>{
+ const doc=dom(),root=doc.createElement('main'),data=require('../../nutrika/domain/nutrition-proposal.cjs').propose(profile);
+ let lang='es';
+ const state={profile:{revision:1,data:profile},proposals:[{status,data,targetId:id}],current:{targetId:'v',macros:data.candidate},canApprove:true};
+ const ui=UI.mount(root,{document:doc,role:'COACH',targets:{list:async()=>[target],invalidate(){}},model:{read:async()=>state,invalidate(){}},i18n:{getLang:()=>lang}});
+ await ui.refresh();
+ assert.match(root.textContent,/El cliente puede activar/);
+ assert.ok(find(root,n=>n.tagName==='h3'&&n.textContent===es).length);
+ assert.equal(root.textContent.includes('Aprobar y asignar estos macros'),status==='PENDING');
+ lang='en';ui.changeLanguage();
+ assert.match(root.textContent,/Clients can activate/);
+ assert.ok(find(root,n=>n.tagName==='h3'&&n.textContent===en).length);
+});
+
 
 
 const home=require('../../nutrika/pilot-client-home-ui.js'),tracking=require('../../nutrika/pilot-tracking-ui.js');

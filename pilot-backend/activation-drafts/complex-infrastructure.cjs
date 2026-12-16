@@ -5,10 +5,10 @@ const {loadPilotConfig}=require('../server/pilot-config.cjs');
 const {createManualMacrosService}=require('../server/manual-macros-service.cjs');
 const {createDiaryInfrastructure}=require('../server/diary-infrastructure.cjs');
 const {createPilotServer}=require('../server/pilot-http.cjs');
-function createScopedMacros({env,fetchImpl=globalThis.fetch,createClient=require('@supabase/supabase-js').createClient}){
+function createScopedMacros({env,readClientNames,fetchImpl=globalThis.fetch,createClient=require('@supabase/supabase-js').createClient}){
   const config=loadPilotConfig(env);
   if(!config.publicOrigin||!config.publicKey||env.NODE_TLS_REJECT_UNAUTHORIZED==='0')throw new Error('SECURE_PILOT_CONFIGURATION_REQUIRED');
-  return createManualMacrosService({writeEnabled:true,assignRpc:'pilot_save_complex_macros',createSession(token,signal){
+  return createManualMacrosService({readClientNames,writeEnabled:true,assignRpc:'pilot_save_complex_macros',createSession(token,signal){
     const client=createClient(config.supabaseUrl,config.publicKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
       db:{schema:'public',retry:false},global:{headers:{Authorization:'Bearer '+token},fetch:(input,init={})=>{
         const url=new URL(typeof input==='string'?input:input.url??input.href),method=(init.method??input.method??'GET').toUpperCase();
@@ -23,9 +23,10 @@ function createScopedMacros({env,fetchImpl=globalThis.fetch,createClient=require
 function prepareComplexServer({activate=false,nutritionProfiles=false,clientJourney=false,weeklyMenus=false,env=process.env,approvals=null,adminProvisioningService=null}={}){
   if(!activate)return createPilotServer({env,readOnly:true});
   const config=loadPilotConfig(env);if(!config.publicOrigin)throw new Error('HTTPS_ORIGIN_REQUIRED');
-  const macros=createScopedMacros({env});const diary=createDiaryInfrastructure({activate:true,env,approvals,nutritionProfiles,clientJourney,weeklyMenus});
+  const diary=createDiaryInfrastructure({activate:true,env,approvals,nutritionProfiles,clientJourney,weeklyMenus});
   let app;
   try {
+    const macros=createScopedMacros({env,readClientNames:diary.journeyServices?.readClientNames});
     app=createPilotServer({env,manualMacrosService:macros,diaryService:diary,trackingService:diary.trackingService,profileService:diary.profileService,journeyServices:diary.journeyServices,manualMacrosWriteEnabled:true,adminProvisioningService});
   } catch (error) {
     void diary.close().catch(()=>{});

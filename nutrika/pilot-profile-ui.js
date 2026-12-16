@@ -135,7 +135,7 @@
    detail.append(future);
   }
   function render(detail,state,target,ticket){
-   const info=node('p',role==='CLIENT'?'Guarda tu perfil para calcular tus objetivos con Nutrika. El peso mostrado es el del perfil, no una medición diaria actualizada.':'Diagnóstico inicial: guardar tus datos no activa una prescripción. El coach asignado debe revisar y aprobar los macros.');info.className='np-note';detail.append(info);
+   const info=node('p',role==='CLIENT'?'Guarda tu perfil para calcular tus objetivos con Nutrika. El peso mostrado es el del perfil, no una medición diaria actualizada.':'El cliente puede activar sus primeros objetivos con Nutrika. El coach asignado debe aprobar los ajustes posteriores. Guardar el perfil conserva los objetivos vigentes.');info.className='np-note';detail.append(info);
    const form=node('form'),fields={};
    form.className='np-form';
    const descriptors=[['sexo','Sexo utilizado por la fórmula',[['m','Hombre'],['f','Mujer']]],['edad','Edad (años)',14,90,1],['peso','Peso de referencia (kg)',30,250,0.1],['estatura','Estatura (cm)',120,230,0.1],['actividad','Actividad habitual',[[1.2,'Sedentario'],[1.375,'Ligero'],[1.55,'Moderado'],[1.725,'Activo'],[1.9,'Muy activo']]],['goal','Objetivo',[['bajar_grasa','Bajar grasa'],['ganar_musculo','Ganar músculo'],['mantenimiento','Mantenimiento']]],['weeksGoal','Plazo deseado (semanas)',2,52,1],['pesoObjetivo','Peso objetivo (kg), opcional',20,300,0.1]];
@@ -229,19 +229,23 @@
    else{const m=state.current.macros,current=node('p');text(current,'Prescripción vigente: P {p}, C {c}, G {f} g; {kcal} kcal. Se mantiene hasta una nueva aprobación explícita del coach.',{p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});current.className='np-current';detail.append(current);}
    const proposal=state.proposals[0];if(!proposal){detail.append(node('p','Sin propuesta calculada.'));return;}
    const data=proposal.data;
-   detail.append(node('h3',({PENDING:'pendiente de revisión',STALE:'requiere recalcular',APPROVED:'aprobada'}[proposal.status]??'no disponible')));
+   const linked=Boolean(state.current?.targetId&&proposal.targetId===state.current.targetId);
+   const approvedCurrent=proposal.status==='APPROVED'&&linked;
+   const initialCurrent=proposal.status==='INITIAL'&&linked;
+   const activeLabel=initialCurrent?'Objetivos iniciales activos de Nutrika':approvedCurrent?'Prescripción inicial aprobada':null;
+   const statusLabel=activeLabel??({PENDING:'pendiente de revisión',STALE:'requiere recalcular',APPROVED:'Prescripción anterior del coach',INITIAL:'Cálculo inicial anterior de Nutrika'}[proposal.status]??'No se pudo verificar el estado de la propuesta.');
+   detail.append(node('h3',approvedCurrent?'aprobada':statusLabel));
    const estimate=node('p');text(estimate,'Estimación original de Nutrika: {kcal} kcal. Gasto estimado: {tdee} kcal.',data.original);detail.append(estimate,node('p','Agua: el seguimiento no está conectado aquí (L).'));
    const candidateSummary=node('p'),projection=node('p'),plan=node('section');
    candidateSummary.className='np-proposal';candidateSummary.setAttribute('aria-live','polite');projection.className='np-help';
    detail.append(candidateSummary,projection,plan,node('p','Menús futuros: el generador original de Nutrika todavía no está conectado a este módulo. No se generan ni actualizan menús aquí.'));
-   const approvedCurrent=proposal.status==='APPROVED'&&proposal.targetId===state.current?.targetId;
-   if(approvedCurrent)candidateSummary.className='np-current';
-   const initialMacros=approvedCurrent?state.current.macros:data.candidate;
+   if(activeLabel)candidateSummary.className='np-current';
+   const initialMacros=activeLabel?state.current.macros:data.candidate;
    if(proposal.status==='APPROVED'&&!approvedCurrent)detail.append(node('p','Archivo de la propuesta original: esta planificación no representa una asignación histórica ajustada por el coach.'));
    function redrawPlanning(macros){
     const result=planning.recalculate(data.profile,macros),m=result.candidate;
     forget(plan);
-    text(candidateSummary,'{status}: proteína {p} g, carbohidratos {c} g, grasa {f} g. Energía derivada: {kcal} kcal.',{status:t(approvedCurrent?'Macros aprobados vigentes':'Macros candidatos'),p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});
+    text(candidateSummary,'{status}: proteína {p} g, carbohidratos {c} g, grasa {f} g. Energía derivada: {kcal} kcal.',{status:t(initialCurrent?'Macros iniciales vigentes':approvedCurrent?'Macros aprobados vigentes':'Macros candidatos'),p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});
     if(result.timeline)text(projection,'Referencia del objetivo original: {low}–{high} semanas. Esta fórmula depende del objetivo y los pesos; no estima un plazo nuevo según los macros editados.',{low:result.timeline.weeksLow,high:result.timeline.weeksHigh});
     else text(projection,'Sin peso objetivo para estimar un plazo. La proyección de peso según calorías no está integrada.');
     plan.replaceChildren(node('h3','Planificación recalculada, sin cambios automáticos de prescripción'));
@@ -254,7 +258,7 @@
     const future=node('details');future.append(node('summary','Fases futuras · requieren aprobación'));
     for(const [i,phase] of result.plan.phases.entries()){
      const card=node('article');card.className='np-phase';
-     card.append(node('h4',phase.name.split(' · ')[1]??phase.name),node('p',i===0?(approvedCurrent?'Prescripción inicial aprobada':'Propuesta pendiente'):'Futura · sin aprobar'));
+     card.append(node('h4',phase.name.split(' · ')[1]??phase.name),node('p',i===0?(proposal.status==='PENDING'?'Propuesta pendiente':statusLabel):'Futura · sin aprobar'));
      const duration=node('p');text(duration,'Duración estimada: {weeks} semanas',{weeks:phase.weeks??t('Por revisar')});card.append(duration);
      const start=i===0?result.plan.phase1Timeline[0]:result.plan.weeklyTimeline?.[0];
      if(start){const values=node('p');text(values,'Macros iniciales: P {p}, C {c}, G {f} g · {kcal} kcal',start);card.append(values);}
@@ -266,7 +270,7 @@
     const weekly=node('details');weekly.className='np-weekly';weekly.open=role==='COACH';weekly.append(node('summary','Detalle semanal'));plan.append(weekly);
     for(const [label,rows] of [['Primera fase',result.plan.phase1Timeline],['Transición posterior',result.plan.weeklyTimeline]])if(rows){weekly.append(node('h4',label));for(const row of rows){
      const initial=label==='Primera fase'&&row.week===1;
-     const status=initial?(approvedCurrent?'Prescripción inicial aprobada':'Propuesta inicial sin activar'):'Propuesta posterior: requiere nueva aprobación';
+     const status=initial?(proposal.status==='PENDING'?'Propuesta inicial sin activar':statusLabel):'Propuesta posterior: requiere nueva aprobación';
      const line=node('p');text(line,'{status} · Semana {week}: {kcal} kcal; P {p}, C {c}, G {f} g{pause}.',{...row,status:t(status),pause:row.isBreak?t(' · pausa de mantenimiento propuesta'):''});line.className='np-week';weekly.append(line);
     }}
     return result;
@@ -277,7 +281,8 @@
    redrawLanguage=()=>{if(lastMacros){const {proteinG,carbsG,fatG}=lastMacros;try{redrawPlanning({proteinG,carbsG,fatG});}catch{clearPlanning();}}};
    if(initialMacros){const {proteinG,carbsG,fatG}=initialMacros;try{redrawPlanning({proteinG,carbsG,fatG});}catch{clearPlanning();}}else clearPlanning();
    if(data.blockers.length){detail.append(node('p','La propuesta no puede aprobarse. Revisa la coherencia del objetivo, los límites de macros y el presupuesto energético; corrige el perfil y vuelve a calcular.'));return;}
-   if(proposal.status!=='PENDING'||role!=='COACH'||!state.canApprove){detail.append(node('p','Solo el coach asignado puede aprobar una propuesta pendiente. La prescripción vigente se conserva.'));return;}
+   if(proposal.status!=='PENDING')return;
+   if(role!=='COACH'||!state.canApprove){detail.append(node('p','Solo el coach asignado puede aprobar una propuesta pendiente. La prescripción vigente se conserva.'));return;}
    const reviewBox=node('section');detail.append(node('h3','Revisión del coach'),node('p','Edita los gramos para recalcular la propuesta. Después revisa los valores y aprueba para asignarlos.'),reviewBox);const inputs={};let prepared=null;
    const macroFields=node('div');macroFields.className='np-macros';reviewBox.append(macroFields);
    const confirmationBox=node('div'),output=node('p'),reviewFeedback=node('p');

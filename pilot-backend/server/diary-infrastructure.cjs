@@ -30,6 +30,7 @@ function createDiaryInfrastructure({activate=false,nutritionProfiles=false,clien
   const trackingService=createTrackingService({transaction,verifySession,diary,newId:randomUUID,now:()=>new Date().toISOString()});
   const profileService=nutritionProfiles||clientJourney?require('./client-profile-service.cjs').createProfileService({transaction,verifySession}):null;
   const journeyServices=clientJourney?{
+    readClientNames:actor=>transaction(async tx=>(await tx.query('select gym_id,client_id,client_name from pilot_private.coach_client_names_v1($1)',[actor])).rows),
     inventory:require('./inventory-service.cjs').createInventoryService({transaction,verifySession,catalog,personalFoods}),
     reviews:require('./nutrition-review-service.cjs').createReviewService({transaction,verifySession}),verifySession,
     weeklyStore:weeklyMenus?require('./weekly-menu-store.cjs').createWeeklyMenuStore({transaction,verifySession}):null

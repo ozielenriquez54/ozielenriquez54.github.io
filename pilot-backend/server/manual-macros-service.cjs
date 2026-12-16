@@ -24,7 +24,7 @@ function resultSnapshot(value,command,actor){
   return {targetId:value.targetId,gymId:command.gymId,clientId:command.clientId,assignedBy:actor,revision:value.revision,previousTargetId:value.previousTargetId,
     macros,confirmations:validate(command).confirmations,effectiveFrom:value.effectiveFrom,recordedAt:value.recordedAt};
 }
-function createManualMacrosService({createSession,writeEnabled=false,timeoutMs=15000,assignRpc='pilot_assign_manual_macros'}){
+function createManualMacrosService({createSession,readClientNames,writeEnabled=false,timeoutMs=15000,assignRpc='pilot_assign_manual_macros'}){
   if(!['pilot_assign_manual_macros','pilot_save_complex_macros'].includes(assignRpc))throw error('INVALID_ASSIGNMENT_RPC');
   function run(token,signal,fn){
     if(typeof token!=='string'||!token||token.length>8192||!/^[A-Za-z0-9._-]+$/.test(token))return Promise.reject(error('AUTH_REQUIRED',401));
@@ -45,7 +45,25 @@ function createManualMacrosService({createSession,writeEnabled=false,timeoutMs=1
   }
   function role(value){if(!['COACH','CLIENT'].includes(value))throw error('INVALID_MANUAL_COMMAND');return value;}
   return {
-    list({token,role:requestedRole,signal}){return run(token,signal,async({client,check})=>{const list=await createModel(client,role(requestedRole)).list();check();return list;});},
+    list({token,role:requestedRole,signal}){return run(token,signal,async({client,actor,check})=>{
+      const list=await createModel(client,role(requestedRole)).list();check();
+      if(requestedRole!=='COACH'||!list.length||!readClientNames)return list;
+      let rows;
+      try{rows=await readClientNames(actor);}catch{rows=[];}
+      check();
+      if(!Array.isArray(rows))return list;
+      const names=new Map();
+      for(const row of rows){
+        const name=typeof row?.client_name==='string'?row.client_name.trim():'';
+        if(!name||name.length>100||UUID.test(name)||/[@\p{Cc}\p{Cf}]/u.test(name))continue;
+        names.set(row.gym_id+'/'+row.client_id,name);
+      }
+      for(const t of list){
+        const name=names.get(t.gymId+'/'+t.clientId);
+        if(name)t.clientName=name;
+      }
+      return list;
+    });},
     read({token,role:requestedRole,target:requestedTarget,signal}){
       const dest=target(commandSnapshot(requestedTarget));
       return run(token,signal,async({client,check})=>{const value=await createModel(client,role(requestedRole)).read(dest);check();return value;});

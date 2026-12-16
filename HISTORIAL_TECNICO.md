@@ -1,5 +1,11 @@
 # Historial técnico — Twogramms
 
+## 2026-12-16 - Panel del coach y seguimiento del piloto
+- [U] El usuario informa que tras actualizar opciones y recargar se mantuvo la selección de tortillas con atún. Captura de 1535 kcal, P 139.9, C 144.8, G 47.8 para 1592 kcal, P 130, C 160, G 48.
+- [C] Se distingue INITIAL vinculado al objetivo vigente de un cálculo anterior, una propuesta pendiente y una aprobada. Aviso ES/EN sobre activación inicial y ajustes del coach. Sin cambios de cálculo. Cuatro pruebas de estados aprobadas.
+- [C] El listado del coach usa nombres opcionales solo para pares gimnasio/cliente ya autorizados. Conserva numeración si faltan. Pasaron una prueba de servicio y una simulación local de consulta privada con roles, asignación y alcance nutricional activos. Sin cambios remotos.
+- [H] Pendiente habilitar la consulta privada en el piloto con autorización y comprobar el panel publicado. La existencia de nombres en cuentas anteriores no está verificada.
+
 ## 2026-12-16 — Ampliar opciones de una semana guardada
 - [U] Con nueve alimentos se observó un total de 1554 kcal para un objetivo de 1592. Consultar tras ampliar el inventario no ofreció nuevas recetas. [C] Consultar conserva la semana. Acción explícita Actualizar opciones para una semana READY compatible: completa hasta tres alternativas distintas por comida con validación diaria, sin cambiar la selección ni las cantidades actuales. Conserva los bloqueos por cambios de objetivos, alimentos retirados y conflictos de revisión. Sin escritura en Diario.
 - [C] Primer ensayo local: seis fallos por datos de prueba compartidos que la interfaz enriquecía con etiquetas. Aislada la copia del selector, 7/7 pruebas de apertura y actualización aprobadas. Al pasar de 9 a 13 alimentos, 1/1/1/2 pasó a 1/2/2/2. Selección de pollo y atún y recarga con almacenamiento simulado. [H] Pendiente validación remota.
