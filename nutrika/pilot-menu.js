@@ -43,6 +43,7 @@
     if(ticket!==epoch)throw Error('MENU_UNAVAILABLE');
    }
   },read:target=>request(target,{readOnly:true}),
+  expand:(target,baseRevision,weekStart)=>request(target,{expandOptions:true,baseRevision,weekStart}),
   generate:(target,choices={},baseRevision)=>request(target,{choices,...(Number.isSafeInteger(baseRevision)?{baseRevision}:{})})};
   async function request(target,payload){
    const ticket=epoch,before=await client.auth.getSession(),s=before.data?.session;
@@ -109,6 +110,28 @@
    catch{if(ticket===epoch){const message=t('No se pudo confirmar el cambio. Consulta el menú antes de reintentar.','The change could not be confirmed. Reload the menu before retrying.');if(incremental&&selectionMessage)selectionMessage.textContent=message;else{draw();container.append(n('p',message));}}}
    finally{if(ticket===epoch){busy=false;container.setAttribute('aria-busy','false');}}
   }
+  async function expand(){
+   if(!target||busy||data?.status!=='READY')return;
+   const ticket=++epoch,previous=data;
+   busy=true;container.inert=true;container.setAttribute('aria-busy','true');
+   notice.hidden=false;notice.textContent=t('Buscando recetas con tus alimentos…','Looking for recipes with your foods…');
+   try{
+    const next=await model.expand(target,previous.storageRevision,previous.week.start);
+    if(ticket!==epoch)return;
+    if(next.status!=='READY'&&next.status!=='WEEK_INPUT_CHANGED')throw Error('MENU_UNAVAILABLE');
+    data=next;draw();
+    if(next.status==='READY'){
+     const added=next.meals.some((m,i)=>m.options.length>previous.meals[i].options.length);
+     notice.hidden=false;
+     notice.textContent=added?t('Se agregaron opciones. Tus elecciones y cantidades siguen iguales.','Options added. Your choices and amounts are unchanged.'):
+      t('No se encontraron más opciones compatibles. Conservamos tu selección.','No more compatible options found. Your selection is unchanged.');
+    }
+   }catch{
+    if(ticket===epoch){data=null;failedRead=true;draw();}
+   }finally{
+    if(ticket===epoch){busy=false;container.inert=false;container.setAttribute('aria-busy','false');}
+   }
+  }
   async function addMissing(missing){
    if(busy||!target)return;busy=true;const ticket=epoch;container.inert=true;
    let failed=false;
@@ -156,6 +179,10 @@
    }
    if(data.weekly&&selectable()||data.status==='WEEK_INPUT_CHANGED')container.append(button(t('Consultar menú','Reload menu'),open));
    else container.append(button(t('Generar menú','Generate menu'),()=>generate()));
+   if(data.weekly&&data.status==='READY'&&Number.isSafeInteger(data.storageRevision)&&model.expand){
+    container.append(button(t('Actualizar opciones','Update options'),expand),
+     n('p',t('¿Agregaste alimentos? Actualiza las opciones sin cambiar tus elecciones ni cantidades.','Added foods? Update options without changing your choices or amounts.')));
+   }
    if(data.weekly){
     container.append(n('h2',t('Menú de la semana','Weekly menu')),n('p',data.week.start+' — '+data.week.end));
     if(data.status==='COACH_TARGET_REQUIRED'){container.append(n('p',t('Faltan objetivos vigentes prescritos por el coach para generar este menú semanal.','Current coach-prescribed targets are required for this weekly menu.')));return;}

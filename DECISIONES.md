@@ -1,5 +1,9 @@
 # Decisiones — Twogramms
 
+## 2026-12-16 — Ampliar opciones de una semana guardada
+- [U] Con nueve alimentos se observó un total de 1554 kcal para un objetivo de 1592. Consultar tras ampliar el inventario no ofreció nuevas recetas. [C] Consultar conserva la semana. Acción explícita Actualizar opciones para una semana READY compatible: completa hasta tres alternativas distintas por comida con validación diaria, sin cambiar la selección ni las cantidades actuales. Conserva los bloqueos por cambios de objetivos, alimentos retirados y conflictos de revisión. Sin escritura en Diario.
+- [C] Primer ensayo local: seis fallos por datos de prueba compartidos que la interfaz enriquecía con etiquetas. Aislada la copia del selector, 7/7 pruebas de apertura y actualización aprobadas. Al pasar de 9 a 13 alimentos, 1/1/1/2 pasó a 1/2/2/2. Selección de pollo y atún y recarga con almacenamiento simulado. [H] Pendiente validación remota.
+
 ## 2026-12-15 — Marcador vacío en invitaciones
 - [U] Tras informar despliegue de 2199b93 se mostró nuevamente enlace inválido. [C] Supabase Auth internal/tokens/service.go AsRedirectURL añade sb vacío. El caso sintético falló antes y pasó después. 16/16 pruebas de formatos locales. Se permite solo un marcador vacío en el flujo implícito, sin enviarlo a Auth. Se conserva la verificación de identidad. Base disponible en la copia de publicación, no en el repositorio raíz. [H] Pendiente validar el flujo real, sin inspeccionar enlaces privados.
 

@@ -40,7 +40,7 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
 async function page(fetch,tab='menu'){
  const nodes={},doc={createElement:element,documentElement:{},querySelectorAll:()=>[],getElementById:id=>nodes[id]??=element(id)};
  const client={auth:{getSession:async()=>({data:{session:{user:{id:'actor'},access_token:'token'}}})}};
- const stub={foodLabel:f=>f.displayName,mount:()=>({clear(){},refresh(){},show(){},revalidate(){}}),createModel:()=>({invalidate(){},list:async()=>[target]})};
+ const stub={foodLabel:f=>f.displayName,mount:()=>({clear(){},refresh(){},show(){},revalidate(){}}),createModel:()=>({invalidate(){},list:async()=>[{...target}]})};
  const ctx=vm.createContext({document:doc,fetch,AbortSignal,sessionStorage:{getItem:()=>tab,setItem(){}},scrollY:350,scrollTo({top}){ctx.scrollY=top;},
   PilotClientI18n:{getLang:()=>'es',t:()=>''}});
  for(const name of ['MacrosService','ProfileService','ProfileUI','Reviews','Inventory','TrackingUI','TrackingService','ClientHomeUI','DiaryUI','DiaryService'])ctx['Pilot'+name]=stub;
@@ -98,4 +98,63 @@ test('opening during session revalidation waits for scope and reads once',async(
  await refreshing;await settle();
  assert.ok(p.find('BREAKFASTtwo'));
  assert.deepEqual(s.calls,[[target,week.start],[target,week.start]]);
+});
+
+test('expand saved 1592 weekly menu explicitly from 9 to 13 foods without replacing selections',async()=>{
+ const c=require('../server/real-food-catalog.cjs'),pack=c.loadCatalogApprovalPackage();
+ const foods=c.realFoodCatalog(pack.registry,undefined,pack.profileManifest).list();
+ const ids=new Set([170894,167762,170567,171477,168877,170379,171413,173944,173806]);
+ const goal={kcal:1592,proteinG:130,carbsG:160,fatG:48};
+ const {valid}=require('../../nutrika/domain/weekly-menu.cjs');
+ let saved=null,writes=0;
+ const handler=require('../server/weekly-menu-http.cjs').weeklyMenuHandler({
+  now:()=>new Date(2026,11,16),verifySession:async()=>'actor',
+  profileService:{read:async()=>({current:{...current,macros:goal}})},
+  inventoryService:{read:async()=>({foods,items:foods.filter(f=>ids.has(+f.foodId.split(':').at(-1))).map(food=>({food,selected:true,favorite:false}))})},
+  store:{load:async()=>saved,save:async(token,t,start,{baseRevision,snapshot})=>{
+   assert.equal(baseRevision,writes);saved={revision:++writes,snapshot:JSON.parse(JSON.stringify(snapshot))};return saved;
+  }}});
+ async function call(payload,expected=200){
+  const req=Object.assign(Readable.from([Buffer.from(JSON.stringify({...target,...payload}))]),{method:'POST',url:'/api/menu',headers:{origin,authorization:'Bearer synthetic','content-type':'application/json'}});
+  let result,status;await handler(req,{writeHead(n){status=n;},end(b){result=JSON.parse(b);}},origin);
+  assert.equal(status,expected);return result.data;
+ }
+ const expand={expandOptions:true,baseRevision:1,weekStart:week.start};
+ const first=await call({choices:{}});
+ const counts=m=>m.meals.map(x=>x.options.length);
+ assert.deepEqual(counts(first),[1,1,1,2]);
+ for(const id of [171986,173241,171705,170457])ids.add(id);
+ assert.deepEqual(await call({readOnly:true}),first);
+ await call({...expand,weekStart:'2026-12-07'},400);
+ await call({...expand,choices:{}},400);
+ assert.equal(writes,1);
+ const updated=await call(expand);
+ assert.deepEqual(counts(updated),[1,2,2,2]);
+ assert.deepEqual(updated.meals.map(m=>m.selected),first.meals.map(m=>m.selected));
+ assert.deepEqual(updated.totals,first.totals);
+ assert.deepEqual(await call({readOnly:true}),updated);
+ await call(expand,400);
+ assert.deepEqual(await call({...expand,baseRevision:2}),updated);
+ assert.equal(writes,2);
+ const tuna=updated.meals.find(m=>m.meal==='DINNER').options.find(o=>o.recipeId==='tuna-tortillas');
+ const chosen=await call({choices:{DINNER:tuna.id},baseRevision:2});
+ assert.equal(chosen.status,'READY');assert.ok(valid(chosen.totals,goal));
+ assert.equal(chosen.meals[1].selected.recipeId,'chicken-rice-broccoli');
+ assert.equal(chosen.meals[2].selected.recipeId,'tuna-tortillas');
+ assert.deepEqual(await call({readOnly:true}),chosen);
+ ids.delete(171986);
+ assert.equal((await call({...expand,baseRevision:3})).status,'WEEK_INPUT_CHANGED');
+ assert.equal(writes,3);
+});
+test('Update options sends only the week and revision on explicit click',async()=>{
+ const calls=[];
+ const view=await page(async(url,opts)=>{
+  calls.push(JSON.parse(opts.body));
+  return {ok:true,json:async()=>({data:{...snapshot(),storageRevision:4}})};
+ });
+ await settle();
+ assert.deepEqual(calls,[{...target,readOnly:true}]);
+ await view.find('Actualizar opciones').click();
+ assert.deepEqual(calls[1],{...target,expandOptions:true,baseRevision:4,weekStart:week.start});
+ assert.ok(view.find('No se encontraron más opciones'));
 });
