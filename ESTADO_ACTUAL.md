@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-15 — Marcador vacío en invitaciones
+- [U] Tras informar despliegue de 2199b93 se mostró nuevamente enlace inválido. [C] Supabase Auth internal/tokens/service.go AsRedirectURL añade sb vacío. El caso sintético falló antes y pasó después. 16/16 pruebas de formatos locales. Se permite solo un marcador vacío en el flujo implícito, sin enviarlo a Auth. Se conserva la verificación de identidad. Base disponible en la copia de publicación, no en el repositorio raíz. [H] Pendiente validar el flujo real, sin inspeccionar enlaces privados.
+
 ## 2026-12-15 — Compatibilidad de invitación y recuperación
 - [U] Invitación recibida, último acceso visible en Auth y error al abrir en el piloto. [C] Se admite también el formato de 12 caracteres alfanuméricos. Se conserva la verificación de identidad con Auth. 14/14 pruebas locales de formatos aprobadas, incluidas tres nuevas. [H] Falta validar con una invitación nueva. No se conoce el formato del enlace original.
 

@@ -37,7 +37,8 @@
     if(!hash&&Array.from(q).length===1&&q.has('code')&&q.get('code'))return {kind:'pkce',value:q.get('code')};
     if(!search&&Array.from(h).length===2&&['invite','recovery'].includes(h.get('type'))&&/^[a-zA-Z0-9_-]{20,2048}$/.test(h.get('token_hash')??''))return {kind:h.get('type'),value:h.get('token_hash')};
     if(!search&&['invite','recovery'].includes(h.get('type'))&&h.get('token_type')==='bearer'&&
-      keys.every(k=>['access_token','refresh_token','token_type','type','expires_in','expires_at'].includes(k))&&
+      // Supabase AsRedirectURL adds an empty sb marker. Never forward it as a credential.
+      keys.every(k=>k==='sb'?h.get(k)==='':['access_token','refresh_token','token_type','type','expires_in','expires_at'].includes(k))&&
       /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(h.get('access_token')??'')&&(h.get('access_token')??'').length<=16384&&
       // Supabase Auth also issues exactly 12 alphanumeric characters.
       /^(?:[A-Za-z0-9]{12}|[A-Za-z0-9_-]{16,2048})$/.test(h.get('refresh_token')??'')&&

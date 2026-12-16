@@ -50,6 +50,28 @@ test('short implicit format rejects invalid lengths, punctuation and mixed callb
   assert.equal(parseCallback('',hash+suffix),null);
  assert.equal(parseCallback('?code=synthetic',hash),null);
 });
+test('Supabase AsRedirectURL empty marker works for invite and recovery without forwarding it',async()=>{
+ for(const type of ['invite','recovery'])for(const refresh_token of ['TestOnly1234',token]){
+  const input={...tokens,refresh_token};
+  const hash='#'+new URLSearchParams({access_token:input.access_token,expires_at:'1800000000',expires_in:'3600',refresh_token,sb:'',token_type:'bearer',type});
+  const parsed=parseCallback('',hash);
+  assert.deepEqual(parsed,{kind:'implicit',type,value:input});
+  const f=fixture(input);
+  assert.equal((await f.make().implicit(parsed.value,parsed.type)).status,'RECOVERY');
+  assert.equal(f.calls.set,1);
+  const denied=fixture(input);denied.state.error={code:'bad_jwt'};
+  assert.equal((await denied.make().implicit(parsed.value,parsed.type)).status,'RECOVERY_SESSION_MISSING');
+  assert.equal(denied.calls.set,0);
+ }
+});
+test('Supabase marker cannot authorize duplicate, valued, mixed or incomplete redirects',()=>{
+ const hash=fragment()+'&sb=';
+ for(const suffix of ['x','&sb=','&extra=','&type=invite','&error=oops','&code=x','&token_hash='+token])
+  assert.equal(parseCallback('',hash+suffix),null);
+ for(const bad of ['#sb=',hash.replace('invite','signup'),hash.replace('access_token=','missing='),hash.replace('bearer','other')])
+  assert.equal(parseCallback('',bad),null);
+ assert.equal(parseCallback('?code=x',hash),null);
+});
 test('implicit parser accepts only complete unambiguous supported fields',()=>{
  assert.equal(parseCallback('',fragment()).kind,'implicit');
  for(const hash of [fragment()+'&type=recovery',fragment()+'&next=outside',fragment().replace('bearer','other'),fragment().replace('synthetic.payload.signature','altered'),fragment().replace('refresh_token=','missing='),fragment()+'&token_hash='+token])assert.equal(parseCallback('',hash),null);
