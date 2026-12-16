@@ -1,5 +1,8 @@
 # Decisiones — Twogramms
 
+## 2026-12-15 — Compatibilidad de invitación y recuperación
+- [U] Invitación recibida, último acceso visible en Auth y error al abrir en el piloto. [C] Se admite también el formato de 12 caracteres alfanuméricos. Se conserva la verificación de identidad con Auth. 14/14 pruebas locales de formatos aprobadas, incluidas tres nuevas. [H] Falta validar con una invitación nueva. No se conoce el formato del enlace original.
+
 ## 2026-12-15 — Unidades del piloto
 - [C] Peso e hidratación en kg/L o lb/fl oz estadounidenses según idioma. Los alimentos conservan su unidad base y admiten g/oz o ml/fl oz por dimensión. Sin inferir volumen a partir de peso. Preferencia local por cuenta, gimnasio y cliente. El valor métrico original se conserva al cambiar la presentación. Macros en gramos, energía en kcal, sin modificar reglas ni migraciones.
 

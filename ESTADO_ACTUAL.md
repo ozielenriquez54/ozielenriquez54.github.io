@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-15 — Compatibilidad de invitación y recuperación
+- [U] Invitación recibida, último acceso visible en Auth y error al abrir en el piloto. [C] Se admite también el formato de 12 caracteres alfanuméricos. Se conserva la verificación de identidad con Auth. 14/14 pruebas locales de formatos aprobadas, incluidas tres nuevas. [H] Falta validar con una invitación nueva. No se conoce el formato del enlace original.
+
 ## 2026-12-15 — Unidades del piloto
 - [U] Base publicada 8e8a89f. En inglés Mi plan mostraba libras y el seguimiento seguía en kg. [C] Paquete local de unidades ES/EN para cliente y coach. Ocho casos específicos aprobados localmente. [H] Pendiente validar el despliegue y la reversión en el piloto aislado.
 

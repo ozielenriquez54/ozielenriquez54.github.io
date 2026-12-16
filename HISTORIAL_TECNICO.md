@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-15 — Compatibilidad de invitación y recuperación
+- [U] Invitación recibida, último acceso visible en Auth y error al abrir en el piloto. [C] Se admite también el formato de 12 caracteres alfanuméricos. Se conserva la verificación de identidad con Auth. 14/14 pruebas locales de formatos aprobadas, incluidas tres nuevas. [H] Falta validar con una invitación nueva. No se conoce el formato del enlace original.
+
 ## 2026-12-15 — Unidades del piloto
 - [C] pilot-units.test.cjs cubrió conversiones, edición, recarga simulada, ES/EN, gráficas e historial, vista del coach, preferencias aisladas, referencia personal, Diario, verduras sin pesar y Mi menú. Ocho casos aprobados en total. En el primer intento de Mi menú faltó showTab en el simulador. Se completó el simulador y se repitió solo ese caso. Sintaxis local verificada. [H] Sin validación remota de esta versión.
 

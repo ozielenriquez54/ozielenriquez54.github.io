@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {controller,parseCallback}=require('../../nutrika/pilot-auth.js');
 const token='synthetic_'.repeat(8),tokens={access_token:'synthetic.payload.signature',refresh_token:token};
 const fragment=()=> '#'+new URLSearchParams({...tokens,token_type:'bearer',type:'invite',expires_in:'3600'});
-function fixture(){
+function fixture(expectedTokens=tokens){
  let marker=null,saved=null;const calls={otp:0,pkce:0,set:0,updates:0};
  const state={id:'client-one',error:null,sessionId:'client-one'};
  const session=()=>({user:{id:state.sessionId}});
@@ -11,7 +11,7 @@ function fixture(){
   verifyOtp:async()=>{calls.otp++;return state.error?{error:state.error}:{data:{session:session()}};},
   exchangeCodeForSession:async()=>{calls.pkce++;return state.error?{error:state.error}:{data:{session:session(),redirectType:'recovery'}};},
   getUser:async jwt=>{if(jwt)assert.equal(jwt,tokens.access_token);return state.error?{error:state.error}:{data:{user:{id:state.id}}};},
-  setSession:async input=>{calls.set++;assert.deepEqual(input,tokens);return {data:{session:session()}};},
+  setSession:async input=>{calls.set++;assert.deepEqual(input,expectedTokens);return {data:{session:session()}};},
   updateUser:async({password})=>{calls.updates++;saved=password;return {data:{user:{id:state.id}}};},
   signInWithPassword:async({password})=>password===saved?{data:{session:session()}}:{error:{}}
  },
@@ -27,6 +27,28 @@ for(const format of ['invite','recovery','implicit-invite','implicit-recovery','
  assert.equal(result.status,'RECOVERY');assert.equal((await f.make().resumeRecovery()).status,'RECOVERY');
  assert.equal((await c.password('synthetic-password')).status,'PASSWORD_UPDATED');
  assert.equal((await c.login('synthetic@example.test','synthetic-password')).status,'AUTHORIZED');assert.equal(f.calls.updates,1);
+});
+for(const type of ['invite','recovery'])test(type+' with 12 alphanumeric characters still requires verified identity',async()=>{
+ const input={...tokens,refresh_token:'TestOnly1234'};
+ const hash=fragment().replace(token,input.refresh_token).replace('invite',type);
+ assert.deepEqual(parseCallback('',hash),{kind:'implicit',type,value:input});
+ const f=fixture(input);
+ assert.equal((await f.make().implicit(input,type)).status,'RECOVERY');
+ assert.equal(f.calls.set,1);
+ const denied=fixture(input);denied.state.error={code:'bad_jwt'};
+ assert.equal((await denied.make().implicit(input,type)).status,'RECOVERY_SESSION_MISSING');
+ assert.equal(denied.calls.set,0);
+ const other=fixture(input);other.state.sessionId='other';
+ assert.equal((await other.make().implicit(input,type)).status,'RECOVERY_SESSION_MISMATCH');
+ assert.equal(other.marker(),null);
+});
+test('short implicit format rejects invalid lengths, punctuation and mixed callbacks',()=>{
+ for(const value of ['X'.repeat(11),'X'.repeat(13),'X'.repeat(14),'X'.repeat(15),'TestOnly123_','TestOnly123-'])
+  assert.equal(parseCallback('',fragment().replace(token,value)),null);
+ const hash=fragment().replace(token,'TestOnly1234');
+ for(const suffix of ['&type=invite','&refresh_token=TestOnly1234','&next=outside'])
+  assert.equal(parseCallback('',hash+suffix),null);
+ assert.equal(parseCallback('?code=synthetic',hash),null);
 });
 test('implicit parser accepts only complete unambiguous supported fields',()=>{
  assert.equal(parseCallback('',fragment()).kind,'implicit');

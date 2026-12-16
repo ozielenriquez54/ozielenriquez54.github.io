@@ -39,7 +39,8 @@
     if(!search&&['invite','recovery'].includes(h.get('type'))&&h.get('token_type')==='bearer'&&
       keys.every(k=>['access_token','refresh_token','token_type','type','expires_in','expires_at'].includes(k))&&
       /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(h.get('access_token')??'')&&(h.get('access_token')??'').length<=16384&&
-      /^[A-Za-z0-9_-]{16,2048}$/.test(h.get('refresh_token')??'')&&
+      // Supabase Auth also issues exactly 12 alphanumeric characters.
+      /^(?:[A-Za-z0-9]{12}|[A-Za-z0-9_-]{16,2048})$/.test(h.get('refresh_token')??'')&&
       ['expires_in','expires_at'].every(k=>!h.has(k)||/^\d{1,13}$/.test(h.get(k))))
       return {kind:'implicit',type:h.get('type'),value:{access_token:h.get('access_token'),refresh_token:h.get('refresh_token')}};
     return null;
