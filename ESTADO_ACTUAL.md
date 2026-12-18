@@ -1,5 +1,9 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-18 - Macros por alimento registrado
+- [U] Publicado el ajuste de desayunos, aparecen los dos yogures y la selección persiste. Registro directo de alimento y alta personal con 50 g comprobados por el usuario en cuenta de prueba. [C] Diario muestra proteína, carbohidratos y grasa por entrada junto a la cantidad registrada, también al abrir edición. Corrección local pendiente de publicación.
+
+
 ## 2026-12-18 - Desayunos utilizables
 - [U] El menú nuevo y la selección sobreviven a la recarga. Captura con objetivos 1971 kcal/P135/C225/G59 y un desayuno seleccionable. [C] Con inventario sintético parcial se reprodujo 1/3; el ajuste existente del día completo valida ambos yogures. Conectado antes de descartar alternativas. Se ocultan tarjetas pendientes y se conservan sugerencias con acción de agregar faltantes. Corrección local, pendiente publicación.
 

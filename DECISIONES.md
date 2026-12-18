@@ -1,5 +1,9 @@
 # Decisiones — Twogramms
 
+## 2026-12-18 - Macros por alimento registrado
+- [C] El desglose por alimento usa nutritionSnapshot de la entrada, con máximo un decimal visible, etiquetas ES/EN y gramos. No recalcula desde el catálogo actual ni altera datos históricos. La pantalla de edición muestra los valores de la cantidad ya guardada. [H] Simplificación del selector de preparación y lector de códigos de barras siguen pendientes, sin implementación en esta corrección.
+
+
 ## 2026-12-18 - Desayunos utilizables
 - [C] Reutilizar chooseWeekly para ajustar porciones de las cuatro comidas antes de excluir una receta completa. Conservar alimentos, recetas, límites de porción, tolerancia diaria y versiones. Actualizar opciones sigue siendo explícito y conserva elecciones previas. El cliente no ve tarjetas pendientes sin acción. [H] El inventario exacto remoto no se ha leído.
 

@@ -112,3 +112,27 @@ test('menu fl oz is sent as original ml and changing display units never logs a 
  select.value='fl oz';await select.emit('change');assert.equal(calls.length,0);
  await form.emit('submit');assert.equal(calls[0][3][0].amount.quantity,215.123456);assert.equal(calls[0][3][0].amount.unit,'ml');
 });
+
+test('entry macros: saved portions and edit details show historical per-food values ES EN',async()=>{
+ const {ctx,doc,switchTo}=setup(),root=doc.createElement('div'),writes=[];
+ const entry={entryId:'e',foodId:'f',foodRevision:1,mealType:'BREAKFAST',mealId:'breakfast',quantity:50,unit:'g',
+  foodSnapshot:{amountKind:'MEASURED',definitionSnapshot:{displayName:'Synthetic food',proteinG:40,carbsG:20,fatG:10}},
+  nutritionSnapshot:{kcal:165,proteinG:20.1234,carbsG:10.2345,fatG:5.3456}};
+ const day={status:'OPEN',entries:[entry],totals:entry.nutritionSnapshot,revision:1};
+ const original=JSON.stringify(day);
+ const model={invalidate(){},read:async()=>day,foods:async()=>[],save:async c=>writes.push(c)};
+ const ui=ctx.PilotDiaryUI.mount(root,{model,newId:()=> 'id'});
+ for(const language of ['es','en']){
+  switchTo(language);await ui.show(target,'2026-12-18');
+  const row=find(root,n=>n.className==='tg-entry')[0];assert.ok(row);
+  assert.match(row.textContent,language==='en'?/Protein 20.1 g/:/Proteína 20.1 g/);
+  assert.match(row.textContent,/10.2 g/);assert.match(row.textContent,/5.3 g/);
+  assert.doesNotMatch(row.textContent,/40 g/);
+  await row.emit('click');
+  const details=find(root,n=>n.className==='tg-sheet-body')[0];
+  assert.match(details.textContent,/20.1 g/);
+ }
+ assert.equal(JSON.stringify(day),original);assert.equal(writes.length,0);
+ day.status='COMPLETE';await ui.show(target,'2026-12-18');
+ assert.match(find(root,n=>n.className==='tg-entry')[0].textContent,/20.1 g/);
+});

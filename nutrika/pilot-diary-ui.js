@@ -73,6 +73,7 @@
       return n.kcal===null||n.kcal===undefined?ref:t('diary.perRef',{ref,kcal:fmt(n.kcal)});
     }
     function macroLine(s){return MACROS.map(([k,,,abbr])=>abbr+' '+fmt(s[k],1)).join(' · ');}
+    function entryMacros(entry){return MACROS.map(([key,label])=>t(label)+' '+(Number.isFinite(entry.nutritionSnapshot?.[key])?fmt(entry.nutritionSnapshot[key],1)+' g':'—')).join(' · ');}
     function bar(pct,over,label,target,value){
       const track=node('div',undefined,'tg-track'),fill=node('span',undefined,over?'is-over':'');fill.style.width=pct+'%';track.append(fill);
       track.setAttribute('role','progressbar');track.setAttribute('aria-label',label);track.setAttribute('aria-valuemin','0');
@@ -104,7 +105,7 @@
     function entryRow(entry,editable){
       const food={foodId:entry.foodId,revision:entry.foodRevision,...entry.foodSnapshot?.definitionSnapshot},li=node('li',undefined,'tg-entry-item');
       const body=node(editable?'button':'div',undefined,'tg-entry');if(editable){body.type='button';body.setAttribute('aria-label',t('diary.editEntry',{name:foodName(food)}));body.addEventListener('click',()=>openEdit(entry));}
-      const info=node('span',undefined,'tg-entry-info');const amount=node('span',amountText(entry),'tg-muted');info.append(node('strong',foodName(food)),amount);
+      const info=node('span',undefined,'tg-entry-info');const amount=node('span',amountText(entry),'tg-muted');info.append(node('strong',foodName(food)),amount,node('span',entryMacros(entry),'tg-muted tg-entry-macros'));
       measures?.watch(amount,el=>{el.textContent=amountText(entry);});
       body.append(info,node('span',fmt(entry.nutritionSnapshot?.kcal??0)+' kcal','tg-entry-kcal tg-num'));
       li.append(body);return li;
@@ -311,6 +312,7 @@
       const {head}=panelHead(foodName(food));
       const body=node('div',undefined,'tg-sheet-body'),message=node('p',undefined,'tg-muted');message.setAttribute('role','status');
       body.append(node('p',(meal?t(meal.key):t('meal.other'))+' · '+amountText(entry)+' · '+fmt(entry.nutritionSnapshot?.kcal??0)+' kcal','tg-muted'));
+      body.append(node('p',entryMacros(entry),'tg-muted tg-entry-macros'));
       const unweighed=entry.foodSnapshot?.amountKind==='UNWEIGHED';
       if(unweighed)body.append(node('p',t('diary.unweighedEdit'),'tg-pending'));
       else{

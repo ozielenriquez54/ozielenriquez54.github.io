@@ -1,5 +1,10 @@
 # Historial técnico — Twogramms
 
+## 2026-12-18 - Macros por alimento registrado
+- [C] El empaquetado inicial falló por profundidad de almacenes Git alternos. La lectura se recuperó enumerando las dependencias existentes en el índice temporal. Clonar con disociación y su variante local fallaron por restricciones de sh.exe. Se comprobó crear repositorio independiente con git init y copiar los objetos Git locales antes de aplicar el parche. Árbol resultante correcto y sin dependencias de alternates. Sin commit ni conexiones remotas.
+- [C] La fila de Diario y su panel de edición mostraban cantidad y kcal, omitiendo los macros presentes en el registro. Añadido desglose de presentación. Una prueba específica aprobada para porción guardada, diferencia frente a datos de catálogo, panel de edición, ES/EN, día cerrado y ausencia de escrituras. Sin auditorías ni repetición de pruebas anteriores.
+
+
 ## 2026-12-18 - Desayunos utilizables
 - [C] Dos pruebas específicas nuevas aprobadas. Ajuste diario de ambos desayunos dentro de ±10 %, expansión explícita de opciones conservando selección y cantidades, elección y recarga con persistencia simulada, interfaz ES/EN sin pendientes y con sugerencias accionables. Primer recorrido HTTP falló NON_JSON_PAYLOAD por fixture sin favorite; diagnóstico aislado confirmó undefined, fixture completado con favorite:false y prueba aprobada. Sin nuevas pruebas generales ni operaciones remotas.
 
