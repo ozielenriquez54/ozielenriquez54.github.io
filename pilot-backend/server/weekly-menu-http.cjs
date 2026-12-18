@@ -37,9 +37,10 @@ function weeklyMenuHandler({inventoryService,profileService,verifySession,direct
    const url=new URL(req.url,origin),token=/^Bearer ([A-Za-z0-9._-]{1,8192})$/.exec(req.headers.authorization??'')?.[1];
    if(req.method!=='POST'||url.search||req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'||!token)throw Error();
    const input=await readJsonBody(req);const readOnly=input?.readOnly===true&&Object.keys(input).sort().join(',')==='clientId,gymId,readOnly';
+   const regenerate=!!store&&input?.regenerate===true&&Object.keys(input).sort().join(',')==='baseRevision,clientId,gymId,regenerate,weekStart';
    const expand=!!store&&input?.expandOptions===true&&Object.keys(input).sort().join(',')==='baseRevision,clientId,expandOptions,gymId,weekStart';
-   if(!input||!readOnly&&!expand&&!['choices,clientId,gymId','baseRevision,choices,clientId,gymId'].includes(Object.keys(input).sort().join(',')))throw Error();
-   if(!readOnly&&!expand&&(!input.choices||typeof input.choices!=='object'||Array.isArray(input.choices)||(!store&&Object.hasOwn(input,'baseRevision'))))throw Error();
+   if(!input||!readOnly&&!expand&&!regenerate&&!['choices,clientId,gymId','baseRevision,choices,clientId,gymId'].includes(Object.keys(input).sort().join(',')))throw Error();
+   if(!readOnly&&!expand&&!regenerate&&(!input.choices||typeof input.choices!=='object'||Array.isArray(input.choices)||(!store&&Object.hasOwn(input,'baseRevision'))))throw Error();
    const actorId=await verifySession(token);if(!actorId)throw Error();
    const target={gymId:input.gymId,clientId:input.clientId},day=date(),week=weekOf(day);
    const key=createHash('sha256').update(JSON.stringify([actorId,target.gymId,target.clientId,week.start])).digest('hex');
@@ -48,14 +49,21 @@ function weeklyMenuHandler({inventoryService,profileService,verifySession,direct
     const file=store?null:path.join(directory,key+'.json');let saved,loaded;
     if(store){loaded=await store.load(token,target,week.start);saved=loaded?.snapshot;}
     else try{saved=JSON.parse(await fs.readFile(file,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}
+    if(regenerate&&(!saved||input.weekStart!==week.start))throw Error('MENU_REVISION_CONFLICT');
     if(expand&&(input.weekStart!==week.start||saved?.status!=='READY'))throw Error('MENU_REFRESH_UNAVAILABLE');
-    if(!readOnly&&store&&(expand||Object.keys(input.choices).length)&&(!Number.isSafeInteger(input.baseRevision)||input.baseRevision!==(loaded?.revision??0)))throw Error('MENU_REVISION_CONFLICT');
+    if(!readOnly&&store&&(expand||regenerate||Object.keys(input.choices).length)&&(!Number.isSafeInteger(input.baseRevision)||input.baseRevision!==(loaded?.revision??0)))throw Error('MENU_REVISION_CONFLICT');
     let menu=saved;
-    if(saved){
+    if(saved&&!regenerate){
      const compatible=saved.week?.start===week.start&&saved.week.end===week.end&&canonical(saved.current)===canonical(profile.current)&&saved.meals.every(m=>m.options.every(o=>o.ingredients.every(i=>inventory.items.some(x=>x.selected&&canonical(x.food)===canonical(i.food))&&inventory.foods.some(f=>f.foodId===i.food.foodId&&f.revision===i.food.revision))));
-     if(!compatible)return {weekly:true,week,status:'WEEK_INPUT_CHANGED',current:profile.current,meals:[],totals:null};
+     if(!compatible){
+      if(await verifySession(token)!==actorId)throw Error();
+      return {weekly:true,week,status:'WEEK_INPUT_CHANGED',storageRevision:loaded?.revision,
+       reason:canonical(saved.current)!==canonical(profile.current)?'PRESCRIPTION':'INVENTORY',current:profile.current,meals:[],totals:null};
+     }
     }
-    if(expand){
+    if(regenerate){
+     menu=buildWeeklyMenu({...inventory,current:profile.current,actorId},day);
+    }else if(expand){
      menu=expandOptions(saved,buildWeeklyMenu({...inventory,current:profile.current,actorId},day));
     }else if(!readOnly){
      menu??=buildWeeklyMenu({...inventory,current:profile.current,actorId},day);
@@ -64,6 +72,7 @@ function weeklyMenuHandler({inventoryService,profileService,verifySession,direct
     const again=await inventoryService.read(token,target),next=await profileService.read(token,target);
     if(canonical(again)!==canonical(inventory)||canonical(next.current)!==canonical(profile.current)||await verifySession(token)!==actorId)throw Error();
     let storageRevision=loaded?.revision??0;
+    if(regenerate&&menu.status!=='READY')return {...menu,storageRevision,retryRegeneration:true};
     if(readOnly)return saved?{...saved,storageRevision}:{weekly:true,week,status:'NO_SAVED_MENU'};
     if(['READY','SELECTION_UNRESOLVED'].includes(menu.status)){
      if(store){if(!saved||canonical(saved)!==canonical(menu))storageRevision=(await store.save(token,target,week.start,{baseRevision:loaded?.revision??0,operationId:randomUUID(),snapshot:menu})).revision;}

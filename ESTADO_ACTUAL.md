@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-18 - Menú por prescripción y revisión del coach
+- [U] Al cambiar la prescripción el menú quedaba sin acción para renovarlo. [C] La lectura distingue cambio de prescripción de cambio de ingredientes. Generar nuevo menú requiere acción, semana y revisión. Solo READY se guarda en una nueva versión. El Diario permite registrar sin menú. El cliente ve macros del coach, fase y próxima evaluación en ES/EN. [H] Falta validar en preproducción el inventario y los macros exactos. Sin escritura remota.
+
 ## 2026-12-16 - Panel del coach y seguimiento del piloto
 - [U] El usuario informa que tras actualizar opciones y recargar se mantuvo la selección de tortillas con atún. Captura de 1535 kcal, P 139.9, C 144.8, G 47.8 para 1592 kcal, P 130, C 160, G 48.
 - [C] Se distingue INITIAL vinculado al objetivo vigente de un cálculo anterior, una propuesta pendiente y una aprobada. Aviso ES/EN sobre activación inicial y ajustes del coach. Sin cambios de cálculo. Cuatro pruebas de estados aprobadas.

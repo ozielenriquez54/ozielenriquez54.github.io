@@ -328,7 +328,7 @@
         weightGoal=Number.isFinite(kg)?weightText(kg)+suffix():null;
         current={target,today};
         const days=profiles?bindTargets(history?.days??[],profile,today):history?.days??[],day=days.at(-1)??{date:today},goal=goalForDay(day,goalRead?.macros??null);
-        renderToday(today,day,goal,days);renderFood(day,goal);renderProgress(today,days,goal,target);renderPlan(target,profile?.current??goalRead);
+        renderToday(today,day,goal,days);renderFood(day,goal);renderProgress(today,days,goal,target);renderPlan(target,profile?.current?.origin==='CLIENT_CALCULATOR'?null:profile?.current??goalRead);
         if(open)slots.progress.querySelector('details').open=true;
         if(same&&Number.isFinite(y))root.scrollTo?.({top:y,behavior:'instant'});
       }catch{if(ticket===epoch)error(onRetry??(()=>show(target,today)));}

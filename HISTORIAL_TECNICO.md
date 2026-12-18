@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-18 - Menú por prescripción y revisión del coach
+- [C] WEEK_INPUT_CHANGED salía antes de construir opciones y la interfaz solo recargaba. Se añadió regeneración explícita con control de revisión. La fórmula de déficit previa era 2.2 por peso de referencia salvo diferencia mayor a 10 kg. [H] Origen histórico exacto de la segunda cifra sin comprobar. [C] Siete pruebas específicas aprobadas con datos ficticios. Menú de 18 a 19 alimentos y 1971 kcal sintéticas con historial simulado, acción bilingüe, pantalla cliente, proteína, propuesta reverse, Diario sin menú y versiones en PGlite, editor y fase ES/EN. El primer intento del editor falló por falta de style en el DOM simulado. Se corrigió y pasó. La prueba PGlite requiere el entorno local de vista previa. Sin cambios SQL, permisos ni despliegue.
+
 ## 2026-12-16 - Panel del coach y seguimiento del piloto
 - [U] El usuario informa que tras actualizar opciones y recargar se mantuvo la selección de tortillas con atún. Captura de 1535 kcal, P 139.9, C 144.8, G 47.8 para 1592 kcal, P 130, C 160, G 48.
 - [C] Se distingue INITIAL vinculado al objetivo vigente de un cálculo anterior, una propuesta pendiente y una aprobada. Aviso ES/EN sobre activación inicial y ajustes del coach. Sin cambios de cálculo. Cuatro pruebas de estados aprobadas.

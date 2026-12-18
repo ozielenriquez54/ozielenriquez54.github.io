@@ -37,12 +37,12 @@ function element(tag){
 }
 const all=e=>[e,...e.children.flatMap(all)];
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-async function page(fetch,tab='menu'){
+async function page(fetch,tab='menu',lang='es'){
  const nodes={},doc={createElement:element,documentElement:{},querySelectorAll:()=>[],getElementById:id=>nodes[id]??=element(id)};
  const client={auth:{getSession:async()=>({data:{session:{user:{id:'actor'},access_token:'token'}}})}};
  const stub={foodLabel:f=>f.displayName,mount:()=>({clear(){},refresh(){},show(){},revalidate(){}}),createModel:()=>({invalidate(){},list:async()=>[{...target}]})};
  const ctx=vm.createContext({document:doc,fetch,AbortSignal,sessionStorage:{getItem:()=>tab,setItem(){}},scrollY:350,scrollTo({top}){ctx.scrollY=top;},
-  PilotClientI18n:{getLang:()=>'es',t:()=>''}});
+  PilotClientI18n:{getLang:()=>lang,t:()=>''}});
  for(const name of ['MacrosService','ProfileService','ProfileUI','Reviews','Inventory','TrackingUI','TrackingService','ClientHomeUI','DiaryUI','DiaryService'])ctx['Pilot'+name]=stub;
  for(const file of ['shell','menu','journey'])vm.runInContext(fs.readFileSync(require.resolve('../../nutrika/pilot-'+(file==='menu'?'':'client-')+file+'.js'),'utf8'),ctx);
  const journey=ctx.PilotClientJourney.mount({client,role:'CLIENT'});
@@ -157,4 +157,58 @@ test('Update options sends only the week and revision on explicit click',async()
  await view.find('Actualizar opciones').click();
  assert.deepEqual(calls[1],{...target,expandOptions:true,baseRevision:4,weekStart:week.start});
  assert.ok(view.find('No se encontraron más opciones'));
+});
+
+test('revision 1971: explicit regeneration preserves history and rechecks inventory',async()=>{
+ const c=require('../server/real-food-catalog.cjs'),pack=c.loadCatalogApprovalPackage();
+ const foods=c.realFoodCatalog(pack.registry,undefined,pack.profileManifest).list();
+ const ids=new Set([173904,170894,173944,167762,170567,171711,170187,173806,171477,168877,170379,171413,175168,169736,170457,171986,173241,171705]);
+ const versions=[];
+ let goal={...current,targetId:'old'};
+ const {valid}=require('../../nutrika/domain/weekly-menu.cjs');
+ const handler=require('../server/weekly-menu-http.cjs').weeklyMenuHandler({
+  now:()=>new Date(2026,11,16),verifySession:async()=>'actor',
+  profileService:{read:async()=>({current:goal})},
+  inventoryService:{read:async()=>({foods,items:foods.filter(f=>ids.has(+f.foodId.split(':').at(-1))).map(food=>({food,selected:true,favorite:false}))})},
+  store:{load:async()=>versions.at(-1),save:async(token,t,start,{baseRevision,snapshot})=>{
+   assert.equal(baseRevision,versions.length);versions.push({revision:baseRevision+1,snapshot:structuredClone(snapshot)});return versions.at(-1);
+  }}});
+ async function call(payload,expected=200){
+  const req=Object.assign(Readable.from([Buffer.from(JSON.stringify({...target,...payload}))]),{method:'POST',url:'/api/menu',headers:{origin,authorization:'Bearer synthetic','content-type':'application/json'}});
+  let result,status;await handler(req,{writeHead(n){status=n;},end(b){result=JSON.parse(b);}},origin);
+  assert.equal(status,expected);return result.data;
+ }
+ assert.equal((await call({choices:{}})).status,'READY');
+ ids.add(+foods.find(f=>!ids.has(+f.foodId.split(':').at(-1))).foodId.split(':').at(-1));
+ assert.equal(ids.size,19);
+ assert.equal((await call({readOnly:true})).status,'READY');
+ goal={...current,targetId:'new',revision:3,macros:{proteinG:145,carbsG:215,fatG:59,kcal:1971}};
+ const stale=await call({readOnly:true});
+ assert.equal(stale.reason,'PRESCRIPTION');assert.equal(stale.storageRevision,1);
+ assert.equal((await call({choices:{}})).status,'WEEK_INPUT_CHANGED');
+ assert.equal(versions.length,1);
+ const action={regenerate:true,weekStart:week.start,baseRevision:1};
+ await call({...action,weekStart:'2026-12-07'},400);
+ const fresh=await call(action);
+ assert.equal(fresh.status,'READY');assert.ok(valid(fresh.totals,goal.macros));
+ assert.deepEqual(fresh.current,goal);assert.deepEqual(await call({readOnly:true}),fresh);
+ assert.equal(versions[0].snapshot.current.targetId,'old');
+ await call(action,400);
+ ids.clear();
+ assert.equal((await call({readOnly:true})).reason,'INVENTORY');
+ assert.equal((await call({...action,baseRevision:2})).retryRegeneration,true);
+ assert.equal(versions.length,2);
+});
+test('revision 1971: bilingual new menu action only on explicit click',async()=>{
+ for(const lang of ['es','en']){
+  const calls=[];
+  const view=await page(async(url,opts)=>{
+   calls.push(JSON.parse(opts.body));
+   return {ok:true,json:async()=>({data:{...snapshot(),status:'WEEK_INPUT_CHANGED',reason:'PRESCRIPTION',storageRevision:2}})};
+  },'menu',lang);
+  await settle();
+  assert.deepEqual(calls,[{...target,readOnly:true}]);
+  await view.find(lang==='en'?'Generate new menu':'Generar nuevo menú').click();
+  assert.deepEqual(calls[1],{...target,regenerate:true,baseRevision:2,weekStart:week.start});
+ }
 });

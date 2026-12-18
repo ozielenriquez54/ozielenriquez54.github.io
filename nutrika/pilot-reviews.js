@@ -12,7 +12,7 @@
   }
   return {invalidate(){epoch++;},read:t=>request(t),preview:(t,d)=>request(t,null,d),save:c=>request(null,c)};
  }
- function mount(container,{model,document:doc=root.document,i18n=root.PilotClientI18n,newId=()=>root.crypto.randomUUID(),today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}}){
+ function mount(container,{model,role,onProposal,document:doc=root.document,i18n=root.PilotClientI18n,newId=()=>root.crypto.randomUUID(),today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}}){
   let target=null,state=null,evidence=null,epoch=0,busy=false;
   const t=(es,en)=>i18n?.getLang()==='en'?en:es;
   const n=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -24,6 +24,8 @@
   const field=(form,title,type,value)=>{const label=n('label',title),input=n('input');input.type=type;input.value=value??'';input.style.display='block';input.style.maxWidth='100%';label.append(input);form.append(label);return input;};
   function summary(parent,summary){const s=summary;parent.append(n('p',t('Cobertura del periodo: ','Period coverage: ')+s.weightDays+'/14 '+t('días con peso','days with weight')+' · '+s.habitsDays+'/14 '+t('con hábitos','with habits')+' · '+s.completeIntakeDays+'/14 '+t('con Diario cerrado','with completed Diary')));
    parent.append(n('p',t('Peso promedio: ','Average weight: ')+(s.averageWeight===null?t('sin datos','no data'):i18n.units.format(s.averageWeight,'kg',i18n.getLang()))+' · '+t('Consumo promedio de días cerrados: ','Average intake on completed days: ')+(s.averageKcalComplete===null?t('sin datos','no data'):s.averageKcalComplete.toFixed(0)+' kcal')));
+   if(s.evaluable!==undefined)parent.append(n('p',t('Cumplimiento nutricional: ','Nutrition adherence: ')+s.adherent+'/'+s.evaluable+t(' días evaluables',' evaluable days')));
+   if(s.firstWeek!=null&&s.secondWeek!=null)parent.append(n('p',t('Peso promedio por semana: ','Weekly average weight: ')+[s.firstWeek,s.secondWeek].map(v=>i18n.units.format(v,'kg',i18n.getLang())).join(' → ')));
    parent.append(n('p',t('Los días faltantes o incompletos no cuentan como incumplimiento. La cobertura no determina por sí sola si procede un ajuste.','Missing or incomplete days are not treated as non-adherence. Coverage alone does not determine whether an adjustment is appropriate.')));
   }
   async function save(command){
@@ -35,9 +37,19 @@
   function draw(){
    const styles=n('style','#review-root label{display:block;margin:14px 0;font-size:14px}#review-root input,#review-root select{max-width:100%;box-sizing:border-box}#review-root form{border-top:1px solid #e2e8f0;padding:16px 0}#review-root details{margin:16px 0}#review-root article{padding:12px 0;border-bottom:1px solid #e2e8f0}#review-root h3{font-size:16px}#review-root p{overflow-wrap:anywhere}');container.replaceChildren(styles,n('h2',t('Fase y evaluaciones del coach','Phase and coach reviews')));
    if(!state)return;const h=state.head;
+   if(role==='CLIENT'||!state.canReview){
+    if(!h||h.status!=='ACTIVE'){container.append(n('p',t('Tu coach confirmará la fase y la próxima evaluación.','Your coach will confirm the phase and next review.')));return;}
+    const hint={
+     REVERSE:t('Mantén tus cantidades hasta que el coach apruebe un ajuste.','Keep your portions until your coach approves a change.'),
+     MAINTENANCE:t('Sigue tus objetivos de mantenimiento.','Follow your maintenance targets.'),
+     DEFICIT:t('Sigue tus objetivos de déficit.','Follow your deficit targets.'),
+     SURPLUS:t('Sigue tus objetivos de superávit.','Follow your surplus targets.')
+    };
+    container.append(n('p',phaseName(h.phaseKind)+' · '+(hint[h.phaseKind]??'')),n('p',t('Próxima evaluación: ','Next review: ')+h.nextReviewOn));return;
+   }
    if(h){container.append(n('p',phaseName(h.phaseKind)+' · '+(h.status==='ACTIVE'?t('Activa','Active'):t('Cerrada','Closed'))),n('p',t('Inicio confirmado: ','Confirmed start: ')+h.startedOn));
     container.append(n('p',h.nextReviewOn?t('Siguiente revisión de 14 días: ','Next 14-day review: ')+h.nextReviewOn:t('Fase cerrada. Los objetivos vigentes se conservan; no se inicia otra fase automáticamente.','Phase closed. Current targets remain; another phase does not start automatically.')));
-   }else container.append(n('p',t('El coach aún no ha confirmado una fase activa. La proyección de Mi plan no la inicia.','The coach has not confirmed an active phase. The My plan projection does not start one.')));
+   }else container.append(n('p',t('Confirma la fase y su fecha de inicio para programar la evaluación.','Confirm the phase and its start date to schedule the review.')));
    if(state.canReview){
     if(!state.currentTargetId)container.append(n('p',t('Primero deben existir objetivos nutricionales vigentes.','Current nutrition targets are required first.')));
     else if(!h||h.status==='CLOSED'){
@@ -47,7 +59,7 @@
      const saveButton=n('button',t('Confirmar inicio','Confirm start'));saveButton.type='submit';saveButton.className='tg-btn';form.append(saveButton);
      form.addEventListener('submit',e=>{e.preventDefault();if(!confirm.checked||form.reportValidity&&!form.reportValidity())return;return save({kind:'START',baseRevision:h?.revision??0,expectedTargetId:state.currentTargetId,phaseKind:phase.value,startedOn:start.value});});container.append(form);
     }else{
-     const controls=n('div'),end=field(controls,t('Evaluar los 14 días que terminan en','Review the 14 days ending on'),'date',today());end.max=today();
+     const controls=n('div'),end=field(controls,t('Evaluar los 14 días que terminan en','Review the 14 days ending on'),'date',h.nextReviewOn??today());end.max=today();
      controls.append(btn(t('Consultar registros del periodo','Load period records'),async()=>{
       if(busy)return;busy=true;const ticket=epoch;evidence=null;
       try{const e=await model.preview(target,end.value);if(ticket===epoch){evidence=e;draw();}}
@@ -58,6 +70,19 @@
       const review=n('form');review.append(n('h3',evidence.periodFrom+' — '+evidence.periodTo));summary(review,evidence.summary);
       const details=n('details');details.append(n('summary',t('Ver registros revisados','View reviewed records')));
       for(const item of evidence.records){const type={WEIGHT_DAY:t('Peso','Weight'),HABITS_DAY:t('Hábitos','Habits'),INTAKE_DAY:t('Diario','Diary')}[item.kind];let value=item.kind==='WEIGHT_DAY'?i18n.units.format(item.record.weightKg,'kg',i18n.getLang()):item.kind==='INTAKE_DAY'?(item.record.status==='COMPLETE'?t('Cerrado','Complete'):t('Parcial','Partial'))+' · '+(item.record.totals?.kcal==null?'—':Math.round(item.record.totals.kcal))+' kcal':Object.entries(item.record.values??{}).filter(([k])=>k!=='training'&&k!=='trainingActivities').map(([k,v])=>({steps:t('Pasos','Steps'),waterLiters:t('Agua','Water'),sleepHours:t('Sueño (h)','Sleep (h)'),sleepQuality:t('Calidad del sueño','Sleep quality'),stress:t('Estrés','Stress')}[k]??k)+': '+(k==='waterLiters'&&v!=null?i18n.units.format(v,'L',i18n.getLang()):v??'—')).join(' · ');details.append(n('p',item.date+' · '+type+' · '+value+' · '+t('versión ','version ')+item.revision));}review.append(details);
+      if(h.phaseKind==='REVERSE'&&onProposal&&evidence.periodTo===h.nextReviewOn&&h.targetId===evidence.expectedTargetId){
+       const reviewed=evidence,feedback=n('p');
+       const prepare=btn(t('Preparar propuesta de 14 días','Prepare 14-day proposal'),async()=>{
+        if(busy||reviewed!==evidence||prepare.disabled)return;
+        prepare.disabled=true;
+        const ok=await onProposal(target,reviewed);
+        if(reviewed!==evidence)return;
+        prepare.disabled=!!ok;
+        feedback.textContent=ok?t('Revisa la propuesta en Mi plan. Aún no se asignó.','Review the proposal in My plan. It has not been assigned.'):
+         t('Verifica el peso objetivo, guarda ediciones pendientes y consulta el periodo de nuevo.','Check goal weight, save pending edits and reload the period.');
+       });
+       review.append(prepare,feedback);
+      }
       const decision=n('select');decision.name='decision';decision.setAttribute('aria-label',t('Decisión del coach','Coach decision'));for(const d of ['KEEP','CONTINUE','CLOSE','ADJUST']){const o=n('option',decisionName(d));o.value=d;decision.append(o);}decision.value='KEEP';review.append(decision);
       review.append(n('p',t('Para registrar un ajuste, aprueba primero los nuevos macros en el editor existente de Mi plan. Esta evaluación vincula esa versión; no modifica macros.','To record an adjustment, first approve new macros in the existing My plan editor. This review links that version; it does not edit macros.')));
       const note=field(review,t('Observaciones y motivo de la decisión','Observations and decision rationale'),'text');note.name='note';note.required=true;note.maxLength=1200;

@@ -36,7 +36,7 @@
   const measures=root.PilotInventory?.createMeasures?.(doc);
   const identity=t=>({gymId:t.gymId,clientId:t.clientId});
   const refreshRecords=()=>active&&current?Promise.all([home?.show(identity(current),today()),diary?.refresh(),observer?.refresh()]):Promise.resolve();
-  const reviews=keep(root.PilotReviews.mount(doc.getElementById('review-root'),{model:model(root.PilotReviews)}));
+  const reviews=keep(root.PilotReviews.mount(doc.getElementById('review-root'),{model:model(root.PilotReviews),role,onProposal:(t,e)=>active&&profile.review(t,e)}));
   const profile=keep(root.PilotProfileUI.mount(doc.getElementById('profile-root'),{model:profiles(),role,
    targets:{invalidate(){},list:async()=>active&&current?[current]:[]},
    onProfileSaved:()=>active&&home?.refresh(),onApproved:()=>{if(active){menu?.clear();void refreshRecords();void reviews.refresh();}}

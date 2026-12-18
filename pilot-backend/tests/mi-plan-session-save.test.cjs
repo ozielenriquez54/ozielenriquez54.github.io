@@ -24,7 +24,7 @@ function harness(role='CLIENT'){
 
 const profile={sexo:'m',edad:28,peso:80,estatura:175,actividad:1.55,goal:'bajar_grasa',weeksGoal:8,pesoObjetivo:68};
 const target={gymId:'g',clientId:'c',label:'Synthetic gym'};
-function dom(){const make=tag=>({tagName:tag,children:[],listeners:{},disabled:false,value:'',_text:'',
+function dom(){const make=tag=>({tagName:tag,style:{},children:[],listeners:{},disabled:false,value:'',_text:'',
  get textContent(){return this._text+this.children.map(c=>c.textContent).join(' ');},set textContent(v){this._text=String(v);this.children=[];},
  append(...c){this.children.push(...c);},replaceChildren(...c){this.children=c;this._text='';},setAttribute(){},reportValidity:()=>true,
  addEventListener(k,f){(this.listeners[k]??=[]).push(f);},async emit(k){for(const f of this.listeners[k]??[])await f({preventDefault(){}});}});return {createElement:make};}
@@ -103,4 +103,38 @@ test('Mi plan: uncertain save retains draft and blocks another POST until explic
  f.ui.suspend();await f.ui.revalidate();assert.equal(weight.value,'83');assert.equal(attempts,1);
  const consult=find(f.root,n=>n.tagName==='button'&&n.textContent==='Consultar estado')[0];
  await consult.emit('click');assert.equal(reads,2);assert.equal(attempts,1);
+});
+
+test('revision 1971: client sees coach macros only, no projection or calculator',async()=>{
+ const p={sexo:'m',edad:35,peso:80,estatura:175,actividad:1.55,goal:'bajar_grasa',weeksGoal:12,pesoObjetivo:75};
+ const value={profile:{revision:1,data:p},proposals:[{status:'PENDING',data:propose(p)}],current:{origin:'COACH',macros:{proteinG:145,carbsG:215,fatG:59,kcal:1971}}};
+ const f=fixture('CLIENT',value);await f.ui.refresh();
+ assert.match(f.root.textContent,/Macros vigentes/);assert.match(f.root.textContent,/1971/);
+ assert.doesNotMatch(f.root.textContent,/Nutrika|diagnóstico inicial|próximas 4|reverse/i);
+ f.setLanguage('en');assert.match(f.root.textContent,/Current macros/);
+ value.current.origin='CLIENT_CALCULATOR';await f.ui.refresh();
+ assert.doesNotMatch(f.root.textContent,/1971|Nutrika/);
+});
+
+test('review editor and phase cues: bounded coach action, current client instructions ES/EN',async()=>{
+ const reviews=require('../../nutrika/pilot-reviews.js'),doc=dom(),container=doc.createElement('div');
+ const head={status:'ACTIVE',phaseKind:'REVERSE',targetId:'id',nextReviewOn:'2026-12-14'};
+ const evidence={periodFrom:'2026-12-01',periodTo:head.nextReviewOn,expectedTargetId:'id',baseRevision:1,evidenceToken:'synthetic',records:[],summary:{averageWeight:null,averageKcalComplete:null,weightDays:0,habitsDays:0,completeIntakeDays:0,evaluable:0,adherent:0}};
+ const model={invalidate(){},read:async()=>({head,currentTargetId:'id',canReview:true,history:[]}),preview:async()=>evidence};
+ for(const lang of ['en','es']){
+  await reviews.mount(container,{model,role:'CLIENT',document:doc,i18n:{getLang:()=>lang}}).show(target);
+  assert.match(container.textContent,lang==='en'?/Next review: 2026-12-14/:/Próxima evaluación: 2026-12-14/);
+  assert.doesNotMatch(container.textContent,/Initial|diagnóstico|Consultar registros|Load period/);
+ }
+ const data=propose(profile),state={profile:{data:profile,revision:2},current:{origin:'COACH',targetId:'id',macros:{proteinG:145,carbsG:215,fatG:59,kcal:1971}},canApprove:true,proposals:[]};
+ const f=fixture('COACH',state,'en');await f.ui.refresh();
+ f.model.save=async c=>{f.saved.push(c);state.proposals=[{id:'new',status:'PENDING',data:{...data,review:{periodTo:head.nextReviewOn,reason:'COVERAGE'},candidate:state.current.macros}}];};
+ assert.equal(await f.ui.review({...target,gymId:'other'},evidence),false);
+ await reviews.mount(container,{model,role:'COACH',onProposal:f.ui.review,document:doc,i18n:{getLang:()=>'en'}}).show(target);
+ const click=txt=>find(container,n=>n.tagName==='button'&&n.textContent.includes(txt))[0].emit('click');
+ await click('Load period');await click('Prepare 14-day');
+ assert.equal(f.saved.length,1);assert.equal(f.saved[0].kind,'PROPOSE');
+ const carbs=find(f.root,n=>n.name==='carbsG')[0];assert.equal(carbs.value,'215');
+ carbs.value='220';await carbs.emit('input');
+ assert.match(f.root.textContent,/1991/);assert.equal(f.saved.length,1);
 });

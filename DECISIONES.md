@@ -1,5 +1,8 @@
 # Decisiones — Twogramms
 
+## 2026-12-18 - Menú por prescripción y revisión del coach
+- [U] El coach aprueba todas las asignaciones. Se sustituye la activación inicial autónoma en la aplicación y se conservan versiones anteriores. [C] Propuesta sobre peso objetivo obligatorio con puntos medios 1.9/1.7 g/kg, sin cambiar gasto ni edición manual. Reverse usa la transición existente a petición del coach, compara medias semanales y cumplimiento de días evaluables con sus metas históricas. Si falta una media, faltan días evaluables, sube el peso medio o algún día evaluable queda fuera, propone mantener. Sin asignación por calendario. Se conserva el contrato de versión del motor requerido por SQL.
+
 ## 2026-12-16 - Panel del coach y seguimiento del piloto
 - [U] El usuario informa que tras actualizar opciones y recargar se mantuvo la selección de tortillas con atún. Captura de 1535 kcal, P 139.9, C 144.8, G 47.8 para 1592 kcal, P 130, C 160, G 48.
 - [C] Se distingue INITIAL vinculado al objetivo vigente de un cálculo anterior, una propuesta pendiente y una aprobada. Aviso ES/EN sobre activación inicial y ajustes del coach. Sin cambios de cálculo. Cuatro pruebas de estados aprobadas.

@@ -65,86 +65,26 @@
    }catch{if(ticket===epoch){container.replaceChildren(node('p','No se pudo verificar el perfil. No se muestran datos anteriores.'),button('Reintentar',refresh));}}
   }
   function clientOverview(detail,state){
-   const approved=state.current?state.proposals.find(p=>['APPROVED','INITIAL'].includes(p.status)&&p.targetId===state.current.targetId):null;
-   const latest=state.proposals[0],goal=approved?.data.profile.goal;
-   const goals={bajar_grasa:'Bajar grasa',ganar_musculo:'Ganar músculo',mantenimiento:'Mantenimiento'};
    const hero=node('article');hero.className='np-phase np-current';
-   hero.append(node('h3',state.current?'Tus objetivos vigentes':'Tu diagnóstico inicial'));
-   if(state.current){
-    const m=state.current.macros,values=node('p');text(values,'Macros iniciales: P {p}, C {c}, G {f} g · {kcal} kcal',{p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});hero.append(values);
-    hero.append(node('h4','Objetivo de esta prescripción'),node('p',goals[goal]??'Confirma el objetivo con tu coach'));
-    hero.append(node('p','Utiliza estos objetivos. Un ajuste posterior del coach los sustituirá cuando esté vigente, conservando las versiones anteriores.'));
-    if(latest?.status==='PENDING')hero.append(node('p','Hay una nueva propuesta pendiente. Sigue con tu prescripción actual hasta que tu coach apruebe un cambio.'));
-   }else{
-    hero.className='np-phase np-proposal';hero.append(node('p','Guarda tu perfil, calcula con Nutrika y confirma tus objetivos iniciales para utilizarlos sin esperar aprobación del coach.'));
-   }
-   const versions=[];
-   function versionCard(parent,v){
-    const line=node('p');const update=()=>text(line,'Versión {version} · {origin} · Inicio: {date}',{version:v.revision??t('No disponible'),origin:t(v.origin==='CLIENT_CALCULATOR'?'Cliente / calculadora':v.origin==='COACH'?'Coach':'No disponible'),date:v.effectiveFrom??t('No disponible')});versions.push(update);update();parent.append(line);
-   }
-   redrawLanguage=()=>{for(const update of versions)update();};
-   if(state.current)versionCard(hero,state.current);
-   if(state.targetHistory?.length){const history=node('details');history.append(node('summary','Historial de objetivos'));for(const v of state.targetHistory){const row=node('article');versionCard(row,v);if(v.macros){const m=v.macros,line=node('p');text(line,'Macros iniciales: P {p}, C {c}, G {f} g · {kcal} kcal',{p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});row.append(line);}history.append(row);}hero.append(history);}
-   detail.append(hero,node('h3','Tus próximas 4 semanas'),node('p','Guía futura en dos bloques de 14 días, no un registro de avance. El diagnóstico inicial de 7 días se conserva; no retrasa el uso de tus objetivos iniciales.'));
-   detail.append(node('p',root.PilotReviews?'Consulta la fase confirmada y sus revisiones en Fase y evaluaciones del coach. Esta guía de cuatro semanas no indica avance real.':'No hay una fase activa ni un inicio de evaluación confirmados en esta vista. Las evaluaciones requieren registros suficientes; no se asignan fechas ni cambios automáticos.'));
-   const weeks=node('div');weeks.className='np-next-weeks';
-   const focus=!state.current?'Conocer tu rutina y completar el diagnóstico.':goal==='bajar_grasa'?'Observar cómo llevas la prescripción orientada a bajar grasa.':goal==='ganar_musculo'?'Observar cómo llevas la prescripción orientada a ganar músculo.':goal==='mantenimiento'?'Observar la constancia con tu prescripción de mantenimiento.':'Entender cómo llevas tu prescripción y aclarar la fase con tu coach.';
-   const titles=['Semana 1 — Comienza tu plan','Semana 2 — Revisa tu progreso','Semana 3 — Continúa o ajusta','Semana 4 — Evalúa el siguiente bloque'];
-   const actions=['Conoce tus objetivos, selecciona alimentos y comienza a registrar comidas, peso y hábitos para establecer tu punto de partida.','Continúa con tus objetivos vigentes y reúne registros de peso, hábitos y adherencia.','Mantén tus objetivos vigentes. Usa nuevos macros solo si hay un ajuste del coach que ya esté efectivo.','Reúne las observaciones del segundo bloque para decidir los siguientes pasos con datos disponibles.'];
-   const aims=[focus,'Observar tu constancia y las dificultades del primer bloque.','Dar continuidad al plan sin anticipar ajustes ni cambios de fase.','Valorar la evolución registrada, sin prometer resultados.'];
-   for(let block=0;block<2;block++){
-    const group=node('section');group.className='np-block';group.append(node('h3',block===0?'Bloque 1 · 14 días':'Bloque 2 · 14 días'));
-    for(let i=block*2;i<block*2+2;i++){
-     const card=node('article');card.className='np-phase np-guidance';card.append(node('h4',titles[i]),node('h4','Qué buscamos'),node('p',aims[i]),node('h4','Qué puedes hacer'),node('p',actions[i]),node('h4','Seguimiento'));
-     card.append(node('p',i%2===1?'Al completar el bloque de 14 días, revisa peso, hábitos y adherencia si existen registros suficientes. Si faltan, continúa reuniendo información.':i===0?'Durante el diagnóstico inicial de 7 días, registra tu rutina y las dudas que surjan.':'Observa cómo llevas los objetivos efectivos, sin interpretar esta semana como una fase nueva.'));
-     group.append(card);
-    }
-    weeks.append(group);
-   }
-   detail.append(weeks);
-   const reverse=node('section');reverse.className='np-reverse';reverse.append(node('h3','Tu reverse dieting · proyección'));
-   if(!state.current||!approved){
-    reverse.append(node('p','Para mostrar esta proyección necesitamos objetivos vigentes vinculados a su perfil de cálculo.'));
-   }else if(approved.data.profile.goal!=='bajar_grasa'){
-    reverse.append(node('p','Nutrika no propone una etapa de reverse para este objetivo. Tus objetivos vigentes se mantienen.'));
-   }else{
-    try{
-     const {proteinG,carbsG,fatG}=state.current.macros;
-     const result=planning.recalculate(approved.data.profile,{proteinG,carbsG,fatG}),rows=result.plan.weeklyTimeline;
-     if(!rows?.length||rows.some(r=>!['week','kcal','p','c','f'].every(k=>Number.isFinite(r[k]))))throw Error('REVERSE_UNAVAILABLE');
-     reverse.append(node('p','Referencia diaria calculada por Nutrika para cada semana de una posible transición hacia mantenimiento. No es tu fase actual ni cambia tus objetivos del Diario.'));
-     const baseline=node('p');text(baseline,'Punto de partida vigente: {kcal} kcal al día · P {p}, C {c}, G {f} g.',{kcal:state.current.macros.kcal,p:state.current.macros.proteinG,c:state.current.macros.carbsG,f:state.current.macros.fatG});reverse.append(baseline);
-     const label=node('label','Consultar semana de reverse'),select=node('select');attribute(select,'aria-label','Consultar semana de reverse');
-     for(const row of rows){const option=node('option');text(option,'Semana {week} de reverse',{week:row.week});option.value=String(row.week);select.append(option);}select.value=String(rows[0].week);label.append(select);reverse.append(label);
-     const reference=node('p');reference.className='np-note';reference.setAttribute('aria-live','polite');reverse.append(reference);
-     const show=()=>{const row=rows.find(r=>String(r.week)===select.value);if(row)text(reference,'Referencia diaria · Semana {week}: {kcal} kcal · Proteínas {p} g · Carbohidratos {c} g · Grasas {f} g.',row);};select.addEventListener('change',show);show();
-     reverse.append(node('p','Estos valores corresponden a cada día de la semana consultada, no al total semanal. El inicio y los ajustes requieren revisión; aquí no se asignan fechas ni se activan cambios.'));
-    }catch{reverse.append(node('p','No se pudo calcular la proyección de reverse con estos datos. Tus objetivos vigentes no cambian.'));}
-   }
-   detail.append(reverse);
-   const next=node('article');next.className='np-phase';next.append(node('h3','Ahora selecciona tus alimentos'),node('p','Agrega los alimentos que tienes disponibles, los que te gustan y tus recetas favoritas. Twogramms utilizará esta información para preparar tu menú de acuerdo con tus objetivos nutricionales.'),node('p',root.PilotMenu?'Después, abre Mi menú para preparar opciones con tus alimentos seleccionados.':'El generador de menús sigue pendiente de integración; todavía no se preparan menús automáticamente.'),button('Ir a Mis alimentos',()=>root.PilotClientShell?.showTab('foods')));detail.append(next);
-   const future=node('details');future.className='np-future';future.append(node('summary','Más adelante · opciones para revisar con tu coach'));
-   const source=approved??(!state.current?latest:null);
-   if(source?.data.profile.goal==='bajar_grasa'){
-    future.append(node('h4','Pausa de dieta'),node('p','Es una pausa del déficit para trabajar cerca del mantenimiento. Aquí es solo una opción futura: tu coach debe confirmar si corresponde y aprobar sus macros.'));
-    future.append(node('h4','Reverse diet'),node('p','Es una transición gradual hacia mantenimiento. Tu coach revisaría cada ajuste; no comienza al terminar una semana del calendario.'));
-   }else if(source?.data.profile.goal==='ganar_musculo'){
-    future.append(node('h4','Pausas de mantenimiento'),node('p','Tu coach puede revisar una pausa del superávit. No está activa ni tiene macros asignados por esta guía.'));
-   }
-   future.append(node('h4','Mantenimiento'),node('p','Busca sostener hábitos y revisar la estabilidad. Solo será tu fase cuando tu coach la confirme; esta explicación no sustituye una prescripción.'));
-   detail.append(future);
+   if(state.current?.origin==='COACH'){
+    const m=state.current.macros,values=node('p');
+    text(values,'P {p} g · C {c} g · G {f} g · {kcal} kcal',{p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});
+    hero.append(node('h3','Macros vigentes'),values,node('p','Hoy registra tus comidas en Diario y tu peso y hábitos en Progreso.'));
+   }else hero.append(node('p',state.profile?'Espera la aprobación de tu coach. Ya puedes registrar alimentos en Diario.':'Completa tu perfil para que tu coach revise tus objetivos.'));
+   detail.append(hero);
   }
   function render(detail,state,target,ticket){
-   const info=node('p',role==='CLIENT'?'Guarda tu perfil para calcular tus objetivos con Nutrika. El peso mostrado es el del perfil, no una medición diaria actualizada.':'El cliente puede activar sus primeros objetivos con Nutrika. El coach asignado debe aprobar los ajustes posteriores. Guardar el perfil conserva los objetivos vigentes.');info.className='np-note';detail.append(info);
+   if(role==='CLIENT')clientOverview(detail,state);
+   const info=node('p',role==='CLIENT'?'Registra tu peso diario en Progreso.':'Guardar el perfil conserva la prescripción. Solo el coach asignado puede aprobar cambios.');info.className='np-note';detail.append(info);
    const form=node('form'),fields={};
    form.className='np-form';
-   const descriptors=[['sexo','Sexo utilizado por la fórmula',[['m','Hombre'],['f','Mujer']]],['edad','Edad (años)',14,90,1],['peso','Peso de referencia (kg)',30,250,0.1],['estatura','Estatura (cm)',120,230,0.1],['actividad','Actividad habitual',[[1.2,'Sedentario'],[1.375,'Ligero'],[1.55,'Moderado'],[1.725,'Activo'],[1.9,'Muy activo']]],['goal','Objetivo',[['bajar_grasa','Bajar grasa'],['ganar_musculo','Ganar músculo'],['mantenimiento','Mantenimiento']]],['weeksGoal','Plazo deseado (semanas)',2,52,1],['pesoObjetivo','Peso objetivo (kg), opcional',20,300,0.1]];
+   const descriptors=[['sexo','Sexo utilizado por la fórmula',[['m','Hombre'],['f','Mujer']]],['edad','Edad (años)',14,90,1],['peso','Peso de referencia (kg)',30,250,0.1],['estatura','Estatura (cm)',120,230,0.1],['actividad','Actividad habitual',[[1.2,'Sedentario'],[1.375,'Ligero'],[1.55,'Moderado'],[1.725,'Activo'],[1.9,'Muy activo']]],['goal','Objetivo',[['bajar_grasa','Bajar grasa'],['ganar_musculo','Ganar músculo'],['mantenimiento','Mantenimiento']]],['weeksGoal','Plazo deseado (semanas)',2,52,1],['pesoObjetivo','Peso objetivo (kg)',20,300,0.1]];
    for(const [key,label,min,max,step] of descriptors){
     if(key==='sexo'||key==='goal'){const heading=node('h3',key==='sexo'?'Tu perfil nutricional':'Tus objetivos físicos');heading.className='np-wide';form.append(heading);}
     const wrap=node('label',label+' '),input=node(Array.isArray(min)?'select':'input');input.name=key;
     if(Array.isArray(min)){const blank=node('option','Seleccionar');blank.value='';input.append(blank);for(const [v,label] of min){const o=node('option',label);o.value=String(v);input.append(o);}}
     else{input.type='number';input.min=String(min);input.max=String(max);input.step=String(step);}
-    input.required=key!=='pesoObjetivo';input.value=String(state.profile?.data[key]??'');fields[key]=input;wrap.append(input);form.append(wrap);
+    input.required=true;input.value=String(state.profile?.data[key]??'');fields[key]=input;wrap.append(input);form.append(wrap);
     if(['peso','pesoObjetivo','estatura'].includes(key)){
      const inches=node('input'),inchWrap=node('label','Pulgadas');inches.type='number';inches.name='heightInches';inches.min='0';inches.max='11.999999999';inches.step='any';inchWrap.append(inches);
      if(key==='estatura')form.append(inchWrap);
@@ -196,39 +136,30 @@
    });
    const save=node('button',role==='CLIENT'?'Guardar perfil':'Guardar perfil sin prescribir');save.type='submit';save.className='np-wide';form.append(save);detail.append(form,feedback);
    if(state.profile){
-    const saved=node('p');text(saved,'Perfil guardado · revisión {revision}. El peso de referencia pertenece a este diagnóstico; el registro diario no lo cambia automáticamente.',{revision:state.profile.revision});detail.append(saved);
-    const generate=button(role==='CLIENT'?'Calcular con Nutrika':'Generar propuesta para revisión',()=>act({kind:'PROPOSE',profileRevision:state.profile.revision}));detail.append(generate);
-    form.addEventListener('input',()=>{generate.disabled=true;text(info,'Guarda los cambios del perfil antes de generar otra propuesta.');});
-    form.addEventListener('change',()=>{generate.disabled=true;});
+    const saved=node('p');text(saved,'Perfil guardado · revisión {revision}.',{revision:state.profile.revision});detail.append(saved);
+    if(role==='CLIENT')return;
+    if(state.canApprove&&state.profile.data.pesoObjetivo)visible.review=async(t,e)=>{
+     if(ticket!==epoch||visible.dirty||saving||container.inert||t.clientId!==target.clientId||t.gymId!==target.gymId||state.current?.targetId!==e.expectedTargetId)return false;
+     const {periodTo,baseRevision,expectedTargetId,evidenceToken}=e;
+     await act({kind:'PROPOSE',profileRevision:state.profile.revision,review:{periodTo,baseRevision,expectedTargetId,evidenceToken}});
+     return visible?.target.clientId===t.clientId&&visible.target.gymId===t.gymId&&visible.state.proposals[0]?.data.review?.periodTo===periodTo&&!uncertain;
+    };
+    if(!state.profile.data.pesoObjetivo)detail.append(node('p','Guarda el peso objetivo antes de calcular.'));
+    else if(state.canApprove){
+     const generate=button('Generar propuesta para revisión',()=>act({kind:'PROPOSE',profileRevision:state.profile.revision}));detail.append(generate);
+     for(const event of ['input','change'])form.addEventListener(event,()=>{generate.disabled=true;text(info,'Guarda los cambios del perfil antes de generar otra propuesta.');});
+    }
    }
-   if(role==='CLIENT'){
-    const proposal=state.proposals[0],data=proposal?.data;
-    const fresh=proposal?.status==='PENDING'&&state.profile&&data?.profile&&Object.keys(state.profile.data).every(key=>data.profile[key]===state.profile.data[key]);
-    if(data?.candidate){
-     const m=data.candidate,calculated=node('article');calculated.className='np-phase';calculated.append(node('h3','Cálculo de Nutrika'));
-     const values=node('p');text(values,'Proteínas: {p} g · Carbohidratos: {c} g · Grasas: {f} g · {kcal} kcal',{p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});calculated.append(values);detail.append(calculated);
-     if(!state.current&&fresh&&data.blockers?.length===0){
-      const checks=[];let required;
-      try{const {kcal,...macros}=m;required=domain.reviewManualMacros(macros).requiredConfirmations.zeroMacros;}catch{required=null;}
-      if(required){
-       for(const key of required){const wrap=node('label'),label=node('span'),input=node('input');text(label,'Confirmo {macro} en cero',{macro:t({proteinG:'Proteína',carbsG:'Carbohidratos',fatG:'Grasa'}[key])});input.type='checkbox';wrap.append(label,input);calculated.append(wrap);checks.push([key,input]);}
-       const use=button('Guardar y usar mis objetivos iniciales',()=>{
-        if(use.disabled)return;
-        const confirmations={zeroMacros:checks.filter(([,input])=>input.checked).map(([key])=>key),energyChange:false};
-        try{const {kcal,...macros}=m;domain.validateManualMacros(macros,confirmations);}catch{text(feedback,'Revisa los valores y completa las confirmaciones necesarias.');return;}
-        return act({kind:'INITIAL',profileRevision:state.profile.revision,confirmations},true);
-       });calculated.append(node('p','Puedes utilizarlos inmediatamente después de guardarlos, sin aprobación del coach.'),use);
-       for(const event of ['input','change'])form.addEventListener(event,()=>{use.disabled=true;});
-      }
-     }else calculated.append(node('p',state.current?'Este cálculo no sustituye tus objetivos vigentes. Los cambios posteriores corresponden al coach.':'El cálculo necesita actualizarse o corregirse. Revisa tu perfil y vuelve a calcular antes de guardar objetivos.'));
-    }else if(proposal)detail.append(node('p','El cálculo necesita actualizarse o corregirse. Revisa tu perfil y vuelve a calcular antes de guardar objetivos.'));
-    clientOverview(detail,state);return;
-   }
+   if(role==='CLIENT')return;
    detail.append(node('h3','Cálculo y estado de prescripción'));
    if(!state.current){const pending=node('p','Sin prescripción aprobada. Las estimaciones y propuestas todavía no son tus objetivos asignados.');pending.className='np-note';detail.append(pending);}
    else{const m=state.current.macros,current=node('p');text(current,'Prescripción vigente: P {p}, C {c}, G {f} g; {kcal} kcal. Se mantiene hasta una nueva aprobación explícita del coach.',{p:m.proteinG,c:m.carbsG,f:m.fatG,kcal:m.kcal});current.className='np-current';detail.append(current);}
    const proposal=state.proposals[0];if(!proposal){detail.append(node('p','Sin propuesta calculada.'));return;}
    const data=proposal.data;
+   if(data.review&&proposal.status==='PENDING'){
+    const reason={STEP:'Propuesta de transición para revisar.',COVERAGE:'Mantener por falta de datos comparables.',WEIGHT:'Mantener porque subió el promedio de peso.',ADHERENCE:'Mantener y revisar la adherencia.',MAINTAIN:'Mantener los macros vigentes.'};
+    detail.append(node('p',reason[data.review.reason]));
+   }
    const linked=Boolean(state.current?.targetId&&proposal.targetId===state.current.targetId);
    const approvedCurrent=proposal.status==='APPROVED'&&linked;
    const initialCurrent=proposal.status==='INITIAL'&&linked;
@@ -292,6 +223,7 @@
    }
    let checks=[],energy=null;
    function values(){return Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,/^\d+$/.test(v.value)?Number(v.value):NaN]));}
+   macroFields.addEventListener('input',()=>{if(visible)visible.dirty=true;});
    function invalidateReview(){prepared=null;approve.disabled=true;text(reviewFeedback,'');}
    function update(){
     invalidateReview();forget(confirmationBox);confirmationBox.replaceChildren();checks=[];energy=null;
@@ -310,6 +242,7 @@
     }catch{text(reviewFeedback,'Revisa los valores y completa las confirmaciones necesarias.');}
    });
    reviewBox.append(output,confirmationBox,review,reviewFeedback,approve);update();
+   if(data.review)reviewBox.scrollIntoView?.({block:'center'});
    redrawLanguage=update;
    // Unsaved profile edits must not approve an older diagnostic from this form.
    for(const event of ['input','change'])form.addEventListener(event,()=>{invalidateReview();review.disabled=true;});
@@ -319,7 +252,7 @@
    try{const state=await model.read(prior.target);if(ticket!==epoch||validation!==validationEpoch||visible!==prior)return;if(!prior.dirty&&JSON.stringify(state)!==JSON.stringify(prior.state))await refresh();else container.inert=false;}
    catch{if(ticket===epoch&&validation===validationEpoch){clear();container.append(node('p','El acceso al perfil ya no pudo verificarse.'),button('Reintentar',refresh));}}
   }
-  return {clear,suspend,refresh,revalidate,changeLanguage};
+  return {clear,suspend,refresh,revalidate,changeLanguage,review:(t,e)=>visible?.review?.(t,e)??false};
  }
  const api={mount};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotProfileUI=api;
 })(typeof globalThis==='object'?globalThis:this);

@@ -4,6 +4,19 @@
  // Presentation conversions only. Stored data remains kg, cm and liters.
  const units=i18n.units;
  const pairs=[
+ ['Perfil guardado · revisión {revision}.','Profile saved · revision {revision}.'],
+ ['Propuesta de transición para revisar.','Transition proposal for review.'],
+ ['Mantener por falta de datos comparables.','Hold targets because comparable data is missing.'],
+ ['Mantener porque subió el promedio de peso.','Hold targets because average weight increased.'],
+ ['Mantener y revisar la adherencia.','Hold targets and review adherence.'],
+ ['Mantener los macros vigentes.','Keep current macros.'],
+ ['Macros vigentes','Current macros'],['P {p} g · C {c} g · G {f} g · {kcal} kcal','P {p} g · C {c} g · F {f} g · {kcal} kcal'],
+ ['Hoy registra tus comidas en Diario y tu peso y hábitos en Progreso.','Today log your meals in Diary and your weight and habits in Progress.'],
+ ['Espera la aprobación de tu coach. Ya puedes registrar alimentos en Diario.','Your coach needs to approve your targets. You can already log foods in Diary.'],
+ ['Completa tu perfil para que tu coach revise tus objetivos.','Complete your profile so your coach can review your targets.'],
+ ['Registra tu peso diario en Progreso.','Log your daily weight in Progress.'],
+ ['Guardar el perfil conserva la prescripción. Solo el coach asignado puede aprobar cambios.','Saving the profile keeps the prescription. Only the assigned coach can approve changes.'],
+ ['Peso objetivo (kg)','Goal weight (lb)'],['Guarda el peso objetivo antes de calcular.','Save the goal weight before calculating.'],
  ['Consulta la fase confirmada y sus revisiones en Fase y evaluaciones del coach. Esta guía de cuatro semanas no indica avance real.','See the confirmed phase and its reviews under Phase and coach reviews. This four-week guide does not indicate actual progress.'],
  ['Tu reverse dieting · proyección','Your reverse diet · projection'],
  ['Para mostrar esta proyección necesitamos objetivos vigentes vinculados a su perfil de cálculo.','This projection needs current targets linked to the profile used to calculate them.'],

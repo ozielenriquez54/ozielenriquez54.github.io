@@ -1,0 +1,70 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+const {propose}=require('../../nutrika/domain/nutrition-proposal.cjs');
+const {reviewCandidate}=require('../server/nutrition-review-service.cjs');
+const profile={sexo:'m',edad:35,peso:80,estatura:175,actividad:1.55,goal:'bajar_grasa',weeksGoal:12,pesoObjetivo:75};
+const macros={proteinG:145,carbsG:215,fatG:59};
+test('goal weight drives reference, not daily or profile weight',()=>{
+ for(const peso of [80,90]){
+  assert.equal(propose({...profile,peso}).candidate.proteinG,143);
+  assert.equal(propose({...profile,peso,sexo:'f'}).candidate.proteinG,128);
+ }
+ assert.throws(()=>propose({...profile,pesoObjetivo:null}),/GOAL_WEIGHT_REQUIRED/);
+});
+test('reverse compares weekly means and adherence to linked targets only',async()=>{
+ const review={periodTo:'2026-12-14',expectedTargetId:'t',baseRevision:1,evidenceToken:'token'};
+ const first={kind:'WEIGHT_DAY',date:'2026-12-01',record:{weightKg:80}};
+ const last={kind:'WEIGHT_DAY',date:'2026-12-08',record:{weightKg:79}};
+ const linked={kind:'INTAKE_DAY',record:{status:'COMPLETE',totals:{...macros,kcal:1971}},targetMacros:{...macros,kcal:1971}};
+ const records=Array.from({length:14},()=>structuredClone(linked));
+ records.push(first,last);
+ const tx={query:async sql=>({rows:[{value:sql.includes('review_state')?{canReview:true,head:{status:'ACTIVE',phaseKind:'REVERSE',nextReviewOn:review.periodTo}}:{...review,periodFrom:'2026-12-01',records}}]})};
+ const candidate=()=>reviewCandidate(tx,'coach',{review},{profile:{data:profile},current:{origin:'COACH',targetId:'t',macros:{...macros,kcal:1971}}});
+ const step=await candidate();assert.equal(step.review.reason,'STEP');assert.ok(step.candidate.kcal>1971);
+ last.record.weightKg=81;assert.equal((await candidate()).review.reason,'WEIGHT');
+ last.record.weightKg=80;records[0].targetMacros.kcal=1200;
+ assert.equal((await candidate()).review.reason,'ADHERENCE');
+});
+test('synthetic diary without a menu, coach approval and reverse review preserve history',{skip:!require('node:fs').existsSync(require('node:path').join(__dirname,'../server/local-nutrition-preview.cjs'))},async t=>{
+ const app=await require('../server/local-nutrition-preview.cjs').createNutritionPreview();
+ t.after(()=>app.close());
+ const origin=new URL(await app.start(0)).origin;
+ const session=async role=>(await fetch(origin+'/preview/nutrition-session?role='+role)).json();
+ const client=await session('CLIENT'),coach=await session('COACH');
+ const {gymId,clientId}=client.target,target={gymId,clientId},query=new URLSearchParams(target);
+ const request=async(user,path,cmd,status=200)=>{
+  const r=await fetch(origin+'/api/'+path,{method:cmd?'POST':'GET',headers:{Origin:origin,Authorization:'Bearer '+user.token,'Content-Type':'application/json'},body:cmd?JSON.stringify({...target,operationId:randomUUID(),...cmd}):undefined});
+  const body=await r.json();assert.equal(r.status,status,path+' '+(cmd?.kind??'')+' '+body.error);return body.data;
+ };
+ const date=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+ const foods=await request(client,'diary/foods?'+query);
+ const food=foods.find(f=>f.referenceUnit==='g'&&f.weighingBasis!=='UNWEIGHED');
+ const day=()=>request(client,'diary/day?'+query+'&date='+date(0));
+ await request(client,'diary/save',{type:'ADD',baseRevision:0,nutritionDate:date(0),foodId:food.foodId,mealId:'breakfast',mealType:'BREAKFAST',amount:{kind:'MEASURED',unit:'g',quantity:100,preparationState:food.preparationState,weighingBasis:food.weighingBasis}});
+ const original=await day();assert.equal(original.entries.length,1);
+ const path='nutrition-profile',get=()=>request(coach,path+'?'+query);
+ await request(client,path,{kind:'PROFILE',baseRevision:0,profile});
+ await request(client,path,{kind:'INITIAL',profileRevision:1,confirmations:{}},400);
+ await request(client,path,{kind:'PROPOSE',profileRevision:1},400);
+ const p=await request(coach,path,{kind:'PROPOSE',profileRevision:1});
+ const approve=(proposalId,values)=>request(coach,path,{kind:'APPROVE',proposalId,reviewed:true,macros:values,confirmations:{zeroMacros:[],energyChange:false}});
+ await approve(p.id,macros);
+ const state=await get();assert.equal(state.current.macros.kcal,1971);
+ assert.deepEqual((await request(client,path+'?'+query)).proposals,[]);
+ const reviews='nutrition-reviews';
+ await request(coach,reviews,{kind:'START',baseRevision:0,reviewed:true,expectedTargetId:state.current.targetId,phaseKind:'REVERSE',startedOn:date(-13)});
+ const preview=()=>request(coach,reviews+'?'+query+'&periodTo='+date(0));
+ const {periodTo,expectedTargetId,baseRevision,evidenceToken}=await preview();
+ const review={periodTo,expectedTargetId,baseRevision,evidenceToken};
+ const draft=await request(coach,path,{kind:'PROPOSE',profileRevision:1,review});
+ const pending=await get();assert.deepEqual(pending.current,state.current);
+ assert.equal(pending.proposals[0].data.review.reason,'COVERAGE');
+ assert.deepEqual(pending.proposals[0].data.candidate,state.current.macros);
+ await approve(draft.id,{...macros,carbsG:220});
+ const updated=await get();assert.equal(updated.current.macros.kcal,1991);assert.deepEqual(updated.targetHistory[0],state.current);
+ const next=await preview();
+ const decision=await request(coach,reviews,{kind:'REVIEW',reviewed:true,periodTo,baseRevision,expectedTargetId:next.expectedTargetId,evidenceToken:next.evidenceToken,decision:'ADJUST',note:'Synthetic'});
+ assert.equal(decision.head.nextReviewOn,date(14));
+ assert.deepEqual((await day()).entries,original.entries);
+});

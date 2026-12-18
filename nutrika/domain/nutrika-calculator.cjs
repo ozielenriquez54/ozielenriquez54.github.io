@@ -1,24 +1,21 @@
 'use strict';
 // Extracted from nutrika/index.html (source retained unchanged).
-// Arithmetic, rounding and strategies preserved; DOM input moved to validated profile.
+// Pilot protein uses the midpoint of the sex-specific range on goal weight.
 const round=Math.round;
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   var STRATEGIES = {
     bajar_grasa: {
       calFactor: 0.80,
-      proteinPerKg: 2.2,
       fatPct: 0.25,
-      text: 'Déficit calórico moderado (-20% de tu gasto energético total) para perder grasa de forma sostenible, con proteína alta (2.2 g/kg) para preservar tu masa muscular durante el déficit. Combínalo con entrenamiento de fuerza 3-4 veces por semana para proteger el músculo mientras bajas de peso.'
+      text: 'Déficit calórico moderado (-20% de tu gasto energético total) para perder grasa de forma sostenible. Combínalo con entrenamiento de fuerza 3-4 veces por semana para proteger el músculo mientras bajas de peso.'
     },
     ganar_musculo: {
       calFactor: 1.10,
-      proteinPerKg: 2.0,
       fatPct: 0.25,
-      text: 'Superávit calórico moderado (+10% de tu gasto energético total) con proteína alta (2.0 g/kg) para maximizar la síntesis de proteína muscular minimizando la ganancia de grasa. Prioriza entrenamiento de fuerza progresivo (aumentar peso o repeticiones semana a semana) para que el excedente calórico se traduzca en músculo.'
+      text: 'Superávit calórico moderado (+10% de tu gasto energético total). Prioriza entrenamiento de fuerza progresivo (aumentar peso o repeticiones semana a semana) para que el excedente calórico se traduzca en músculo.'
     },
     mantenimiento: {
       calFactor: 1.0,
-      proteinPerKg: 1.8,
       fatPct: 0.30,
       text: 'Calorías en mantenimiento (igual a tu gasto energético total estimado) con macros balanceados para sostener tu composición corporal actual. Ajusta cada 2-3 semanas según cómo evolucione tu peso.'
     }
@@ -33,19 +30,10 @@ const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
     var strat = STRATEGIES[goal];
     var calories = tdee * strat.calFactor;
 
-    // Si hay más de 10 kg de diferencia con el peso objetivo, calculamos la
-    // proteína sobre el peso meta en vez del peso actual: pedirle a alguien
-    // con exceso de grasa importante que coma proteína en función de su peso
-    // total sobreestima la necesidad real (esa grasa de más no requiere
-    // proteína), y el peso objetivo es una mejor referencia de su masa magra.
-    var proteinBasisWeight = peso;
-    var proteinNote = '';
-    if(pesoObjetivo > 0 && (peso - pesoObjetivo) > 10){
-      proteinBasisWeight = pesoObjetivo;
-      proteinNote = ' Como tienes más de 10 kg de diferencia con tu peso objetivo ('+pesoObjetivo+' kg), tu proteína se calculó sobre ese peso meta en vez de tu peso actual — así evitamos pedirte una cantidad poco realista basada en exceso de grasa. El coach puede ajustarla manualmente si lo prefiere.';
-    }
-
-    var proteinG = strat.proteinPerKg * proteinBasisWeight;
+    if(!(pesoObjetivo>0))throw Error('GOAL_WEIGHT_REQUIRED');
+    const proteinPerKg=sexo==='m'?1.9:1.7;
+    const proteinG=Math.round(proteinPerKg*pesoObjetivo);
+    const proteinNote=' Proteína sobre el peso objetivo: '+proteinPerKg+' g/kg.';
     var fatG = (calories * strat.fatPct) / 9;
     var carbG = Math.max(0, (calories - proteinG*4 - fatG*9) / 4);
 
@@ -56,6 +44,7 @@ const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
       c: round(carbG),
       f: round(fatG),
       tdee: round(tdee),
+      proteinBasisKg:pesoObjetivo,proteinPerKg,
       text: strat.text + proteinNote
     };
   }

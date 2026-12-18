@@ -43,7 +43,7 @@
       return binding?.targetId?profile.targetHistory?.find(v=>v.targetId===binding.targetId)??null:null;
     }
     // No retrospective inference for unlinked or empty historical days.
-    return date===today?profile.current??null:null;
+    return date===today&&profile.current?.origin!=='CLIENT_CALCULATOR'?profile.current??null:null;
   }
   function mount(container,{model,measures,macros=null,profiles=null,panel=null,i18n=null,document:doc=root.document,newId=()=>root.crypto.randomUUID(),onChanged=null,today=()=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}){
     // Aviso opcional tras un guardado confirmado por el servidor (pantalla de inicio del cliente).

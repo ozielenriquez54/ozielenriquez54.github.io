@@ -43,6 +43,7 @@
     if(ticket!==epoch)throw Error('MENU_UNAVAILABLE');
    }
   },read:target=>request(target,{readOnly:true}),
+  regenerate:(target,baseRevision,weekStart)=>request(target,{regenerate:true,baseRevision,weekStart}),
   expand:(target,baseRevision,weekStart)=>request(target,{expandOptions:true,baseRevision,weekStart}),
   generate:(target,choices={},baseRevision)=>request(target,{choices,...(Number.isSafeInteger(baseRevision)?{baseRevision}:{})})};
   async function request(target,payload){
@@ -97,11 +98,12 @@
    }
   }
   function clear(){reading=failedRead=false;needsRead=true;epoch++;model.invalidate();data=null;busy=false;container.inert=false;container.setAttribute('aria-busy','false');draw();}
-  async function generate(choices={}){
+  async function generate(choices={},replace=false){
+   const previous=data;
    if(!target||busy)return;busy=true;const ticket=++epoch,incremental=data?.weekly&&selectable()&&Object.keys(choices).length>0;
    container.setAttribute('aria-busy','true');
    if(!incremental){data=null;container.replaceChildren(n('p',t('Preparando opciones con tus alimentos…','Preparing options with your foods…')));}
-   try{const next=await model.generate(target,choices,incremental?data.storageRevision:undefined);if(ticket!==epoch)return;
+   try{const next=replace?await model.regenerate(target,previous.storageRevision,previous.week.start):await model.generate(target,choices,incremental?data.storageRevision:undefined);if(ticket!==epoch)return;
     const same=incremental&&next.weekly&&['READY','SELECTION_UNRESOLVED'].includes(next.status)&&JSON.stringify(next.meals.map(m=>[m.meal,m.options.map(o=>o.id)]))===JSON.stringify(data.meals.map(m=>[m.meal,m.options.map(o=>o.id)]));
     data=next;
     if(same){const view=doc.defaultView??root,x=view.scrollX,y=view.scrollY;for(const update of updates)update();if(Number.isFinite(y))view.scrollTo?.({left:x,top:y,behavior:'instant'});}
@@ -178,7 +180,7 @@
     container.append(button(t('Generar menú','Generate menu'),()=>generate()));return;
    }
    if(data.weekly&&selectable()||data.status==='WEEK_INPUT_CHANGED')container.append(button(t('Consultar menú','Reload menu'),open));
-   else container.append(button(t('Generar menú','Generate menu'),()=>generate()));
+   else if(!data.retryRegeneration)container.append(button(t('Generar menú','Generate menu'),()=>generate()));
    if(data.weekly&&data.status==='READY'&&Number.isSafeInteger(data.storageRevision)&&model.expand){
     container.append(button(t('Actualizar opciones','Update options'),expand),
      n('p',t('¿Agregaste alimentos? Actualiza las opciones sin cambiar tus elecciones ni cantidades.','Added foods? Update options without changing your choices or amounts.')));
@@ -186,7 +188,15 @@
    if(data.weekly){
     container.append(n('h2',t('Menú de la semana','Weekly menu')),n('p',data.week.start+' — '+data.week.end));
     if(data.status==='COACH_TARGET_REQUIRED'){container.append(n('p',t('Faltan objetivos vigentes prescritos por el coach para generar este menú semanal.','Current coach-prescribed targets are required for this weekly menu.')));return;}
-    if(data.status==='WEEK_INPUT_CHANGED'){container.append(n('p',t('Cambió la prescripción o falta un alimento/version del menú guardado. El menú anterior se conserva, pero no se presenta como vigente. Revisa los datos; no se reemplaza automáticamente durante la semana.','The prescription changed or a saved menu food/version is missing. The previous menu is preserved but is not shown as current. Review the inputs; it is not automatically replaced during the week.')));return;}
+    if(data.status==='WEEK_INPUT_CHANGED'||data.retryRegeneration){
+     if(!data.retryRegeneration)container.append(n('p',data.reason==='PRESCRIPTION'
+      ?t('Cambió tu prescripción.','Your prescription changed.')
+      :t('Un ingrediente del menú se retiró o cambió de versión.','A menu ingredient was removed or updated.')));
+     if(data.current?.origin!=='COACH'){container.append(n('p',t('Pide al coach que apruebe tus objetivos.','Ask your coach to approve your targets.')));return;}
+     container.append(n('p',macros(data.current.macros)),n('p',t('Se usará tu inventario actual. La versión anterior se conserva en el historial.','Your current inventory will be used. The previous version stays in the history.')),
+      button(t('Generar nuevo menú','Generate new menu'),()=>generate({},true)));
+     if(!data.retryRegeneration)return;
+    }
     container.append(n('p',t('Cada día de esta semana utiliza la misma selección de cuatro comidas. Las opciones y tu selección se guardan para toda la semana. Tolerancia diaria: ±10 % en calorías y cada macro.','Each day this week uses the same four-meal selection. Options and your selection are saved for the week. Daily tolerance: ±10% for calories and each macro.')));
     if(!selectable())container.append(n('p',t('No se pudo construir un menú semanal válido con al menos una opción por cada una de las cuatro comidas dentro de la tolerancia. Revisa los ingredientes faltantes y la variedad del inventario; las porciones y recetas disponibles pueden ser insuficientes. No se ha guardado un menú válido.','A valid weekly menu with at least one option for each of the four meals within tolerance could not be built. Review missing ingredients and inventory variety; available portions and recipes may be insufficient. No valid menu has been saved.')));
     if(selectable()&&data.meals.some(m=>m.options.length<3))container.append(n('p',t('Variedad limitada: se muestran las opciones válidas disponibles. El objetivo sigue siendo tres alternativas por comida.','Limited variety: the available valid options are shown. We aim for up to three alternatives per meal.'),'menu-variety-warning'));
