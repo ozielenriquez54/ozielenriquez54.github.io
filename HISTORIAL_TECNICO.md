@@ -1,5 +1,8 @@
 # Historial técnico — Twogramms
 
+## 2026-12-18 - Desayunos utilizables
+- [C] Dos pruebas específicas nuevas aprobadas. Ajuste diario de ambos desayunos dentro de ±10 %, expansión explícita de opciones conservando selección y cantidades, elección y recarga con persistencia simulada, interfaz ES/EN sin pendientes y con sugerencias accionables. Primer recorrido HTTP falló NON_JSON_PAYLOAD por fixture sin favorite; diagnóstico aislado confirmó undefined, fixture completado con favorite:false y prueba aprobada. Sin nuevas pruebas generales ni operaciones remotas.
+
 ## 2026-12-18 - Menú por prescripción y revisión del coach
 - [C] WEEK_INPUT_CHANGED salía antes de construir opciones y la interfaz solo recargaba. Se añadió regeneración explícita con control de revisión. La fórmula de déficit previa era 2.2 por peso de referencia salvo diferencia mayor a 10 kg. [H] Origen histórico exacto de la segunda cifra sin comprobar. [C] Siete pruebas específicas aprobadas con datos ficticios. Menú de 18 a 19 alimentos y 1971 kcal sintéticas con historial simulado, acción bilingüe, pantalla cliente, proteína, propuesta reverse, Diario sin menú y versiones en PGlite, editor y fase ES/EN. El primer intento del editor falló por falta de style en el DOM simulado. Se corrigió y pasó. La prueba PGlite requiere el entorno local de vista previa. Sin cambios SQL, permisos ni despliegue.
 

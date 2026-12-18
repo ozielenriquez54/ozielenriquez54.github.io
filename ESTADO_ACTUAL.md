@@ -1,5 +1,8 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-18 - Desayunos utilizables
+- [U] El menú nuevo y la selección sobreviven a la recarga. Captura con objetivos 1971 kcal/P135/C225/G59 y un desayuno seleccionable. [C] Con inventario sintético parcial se reprodujo 1/3; el ajuste existente del día completo valida ambos yogures. Conectado antes de descartar alternativas. Se ocultan tarjetas pendientes y se conservan sugerencias con acción de agregar faltantes. Corrección local, pendiente publicación.
+
 ## 2026-12-18 - Menú por prescripción y revisión del coach
 - [U] Al cambiar la prescripción el menú quedaba sin acción para renovarlo. [C] La lectura distingue cambio de prescripción de cambio de ingredientes. Generar nuevo menú requiere acción, semana y revisión. Solo READY se guarda en una nueva versión. El Diario permite registrar sin menú. El cliente ve macros del coach, fase y próxima evaluación en ES/EN. [H] Falta validar en preproducción el inventario y los macros exactos. Sin escritura remota.
 

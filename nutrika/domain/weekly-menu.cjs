@@ -40,6 +40,22 @@ function buildWeeklyMenu(input,date){
    .map(o=>[o.recipeId,{recipeId:o.recipeId,name:o.name,reason:daily.meals.every(x=>x.selected)?'WEEKLY_VALIDATION_REQUIRED':'INCOMPLETE_DAY'}])).values()]:[];
   return {...m,options,pendingRecipes};
  });
+ // Before excluding an available recipe, reuse the daily portion adjustment.
+ // The quick replacement check above keeps the other meals fixed.
+ if(daily.status==='READY'&&valid(daily.totals,goal)&&covered({meals})){
+  for(const meal of meals){
+   const source=daily.meals.find(m=>m.meal===meal.meal);
+   const tried=new Set(meal.options.map(o=>o.recipeId));
+   for(const option of source.options){
+    if(meal.options.length>=3)break;
+    if(tried.has(option.recipeId))continue;
+    tried.add(option.recipeId);meal.options.push(option);
+    const adjusted=chooseWeekly({...empty,meals,totals:daily.totals},{[meal.meal]:option.id});
+    if(adjusted.status!=='READY')meal.options.pop();
+   }
+   meal.pendingRecipes=meal.pendingRecipes.filter(p=>!meal.options.some(o=>o.recipeId===p.recipeId));
+  }
+ }
  const status=daily.status!=='READY'?'INCOMPLETE':!valid(daily.totals,goal)?'OUTSIDE_TOLERANCE':meals.some(m=>m.options.length<3)?'INSUFFICIENT_OPTIONS':'READY';
  return {...daily,...empty,meals,totals:daily.totals,difference:daily.difference,excludedPersonal:daily.excludedPersonal,status};
  }

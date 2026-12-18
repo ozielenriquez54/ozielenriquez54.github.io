@@ -212,3 +212,59 @@ test('revision 1971: bilingual new menu action only on explicit click',async()=>
   assert.deepEqual(calls[1],{...target,regenerate:true,baseRevision:2,weekStart:week.start});
  }
 });
+
+test('usable breakfasts: whole-day adjustment, explicit expansion and saved selection',async()=>{
+ const c=require('../server/real-food-catalog.cjs'),pack=c.loadCatalogApprovalPackage();
+ const foods=c.realFoodCatalog(pack.registry,undefined,pack.profileManifest).list();
+ const ids=[173904,170894,173944,167762,170567,171711,170187,173806,171477,168877,170379,171413,175168,169736,170457,171986,173241,171705];
+ const inventory={foods,items:foods.filter(f=>ids.includes(+f.foodId.split(':').at(-1))).map(food=>({food,selected:true,favorite:false}))};
+ const goal={...current,macros:{kcal:1971,proteinG:135,carbsG:225,fatG:59}};
+ const {buildWeeklyMenu,chooseWeekly,valid}=require('../../nutrika/domain/weekly-menu.cjs');
+ const menu=buildWeeklyMenu({...inventory,current:goal,actorId:'actor'},'2026-12-18');
+ assert.equal(menu.status,'READY');assert.equal(menu.meals[0].options.length,3);
+ const original=structuredClone(menu);
+ for(const id of ['yogurt-berries-almonds','yogurt-blueberries-walnuts']){
+  const option=menu.meals[0].options.find(o=>o.recipeId===id);assert.ok(option);
+  const chosen=chooseWeekly(menu,{BREAKFAST:option.id});
+  assert.equal(chosen.status,'READY');assert.ok(valid(chosen.totals,goal.macros));
+  assert.equal(chosen.meals[0].selected.recipeId,id);
+  assert.deepEqual(chosen.meals.map(m=>m.selected.recipeId).slice(1),menu.meals.map(m=>m.selected.recipeId).slice(1));
+ }
+ assert.deepEqual(menu,original);
+ const prior=structuredClone(menu);
+ prior.meals[0].options=prior.meals[0].options.filter(o=>o.id===prior.meals[0].selected.id);
+ const priorSelection=structuredClone(prior.meals.map(m=>m.selected));
+ let saved={revision:1,snapshot:prior},writes=0;
+ const handler=require('../server/weekly-menu-http.cjs').weeklyMenuHandler({
+  now:()=>new Date(2026,11,18),verifySession:async()=>'actor',
+  profileService:{read:async()=>({current:goal})},inventoryService:{read:async()=>inventory},
+  store:{load:async()=>saved,save:async(token,t,start,cmd)=>{
+   assert.equal(cmd.baseRevision,saved.revision);saved={revision:saved.revision+1,snapshot:structuredClone(cmd.snapshot)};writes++;return saved;
+  }}});
+ const call=async payload=>{
+  const req=Object.assign(Readable.from([Buffer.from(JSON.stringify({...target,...payload}))]),{method:'POST',url:'/api/menu',headers:{origin,authorization:'Bearer synthetic','content-type':'application/json'}});
+  let result,status;await handler(req,{writeHead(s){status=s;},end(s){result=JSON.parse(s);}},origin);
+  assert.equal(status,200);return result.data;
+ };
+ assert.equal((await call({readOnly:true})).meals[0].options.length,1);assert.equal(writes,0);
+ const expanded=await call({expandOptions:true,baseRevision:1,weekStart:menu.week.start});
+ assert.equal(expanded.meals[0].options.length,3);
+ assert.deepEqual(expanded.meals.map(m=>m.selected),priorSelection);
+ const id=expanded.meals[0].options.find(o=>o.recipeId==='yogurt-berries-almonds').id;
+ const selected=await call({choices:{BREAKFAST:id},baseRevision:2});
+ assert.equal(selected.status,'READY');assert.ok(valid(selected.totals,goal.macros));
+ assert.deepEqual(await call({readOnly:true}),selected);assert.equal(writes,2);
+});
+test('usable breakfasts: hides pending cards, keeps actionable missing-food suggestions ES/EN',async()=>{
+ for(const lang of ['es','en']){
+  const saved=snapshot(),m=saved.meals[0];
+  m.pendingRecipes=[{name:['PENDIENTE','PENDING'],recipeId:'blocked'}];
+  m.missing=[{name:['FALTANTE','MISSING'],foods:[{name:'Food',foodId:'missing'}]}];
+  const before=structuredClone(saved);
+  const p=await page(async()=>({ok:true,json:async()=>({data:saved})}),'menu',lang);await settle();
+  assert.ok(!p.find('PENDIENTE'));assert.ok(!p.find('PENDING'));
+  assert.ok(p.find(lang==='en'?'Add missing foods for:':'Agregar faltantes para:'));
+  assert.ok(p.find(lang==='en'?'Selected':'Seleccionada'));
+  assert.deepEqual(saved,before);
+ }
+});

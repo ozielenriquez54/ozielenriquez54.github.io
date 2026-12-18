@@ -1,5 +1,8 @@
 # Decisiones — Twogramms
 
+## 2026-12-18 - Desayunos utilizables
+- [C] Reutilizar chooseWeekly para ajustar porciones de las cuatro comidas antes de excluir una receta completa. Conservar alimentos, recetas, límites de porción, tolerancia diaria y versiones. Actualizar opciones sigue siendo explícito y conserva elecciones previas. El cliente no ve tarjetas pendientes sin acción. [H] El inventario exacto remoto no se ha leído.
+
 ## 2026-12-18 - Menú por prescripción y revisión del coach
 - [U] El coach aprueba todas las asignaciones. Se sustituye la activación inicial autónoma en la aplicación y se conservan versiones anteriores. [C] Propuesta sobre peso objetivo obligatorio con puntos medios 1.9/1.7 g/kg, sin cambiar gasto ni edición manual. Reverse usa la transición existente a petición del coach, compara medias semanales y cumplimiento de días evaluables con sus metas históricas. Si falta una media, faltan días evaluables, sube el peso medio o algún día evaluable queda fuera, propone mantener. Sin asignación por calendario. Se conserva el contrato de versión del motor requerido por SQL.
 

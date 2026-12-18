@@ -238,15 +238,6 @@
      });
     }
     section.append(grid);
-    if(data.weekly&&meal.pendingRecipes?.length){
-     section.append(n('h3',t('Recetas con ingredientes completos, aún no seleccionables','Recipes with complete ingredients, not yet selectable')));
-     const pendingGrid=n('div',undefined,'menu-options');
-     for(const recipe of meal.pendingRecipes){const card=n('article',undefined,'menu-option is-pending');
-      card.append(n('small',t('Ingredientes completos','Ingredients complete')),n('h3',recipe.name[lang()]),n('p',recipe.reason==='INCOMPLETE_DAY'?
-       t('Falta completar las cuatro comidas para validar la tolerancia diaria del menú. Esta receta aún no es una opción semanal aprobada.','All four meals must be completed to validate the menu’s daily tolerance. This recipe is not yet an approved weekly option.'):
-       t('Esta receta tiene sus ingredientes, pero no se ha validado como opción del menú semanal dentro de la tolerancia diaria.','This recipe has its ingredients, but has not been validated as a weekly menu option within daily tolerance.')));pendingGrid.append(card);
-     }section.append(pendingGrid);
-    }
     if(options.length<limit&&meal.missing.length){const missingGrid=n('div',undefined,'menu-options');section.append(n('h3',t('Sugerencias con ingredientes faltantes (no seleccionables)','Suggestions with missing ingredients (not selectable)')));for(const missing of meal.missing.slice(0,limit-options.length)){const card=n('article',undefined,'menu-option is-missing');card.append(n('small',t('Faltan ingredientes','Ingredients needed')),n('h3',missing.name[lang()]),n('p',missing.foods.map(f=>root.PilotInventory?.foodLabel?.(f,i18n?.getLang())??f.name.replace(' (USDA FDC)','')).join(', ')),button(t('Agregar faltantes para: ','Add missing foods for: ')+missing.name[lang()],()=>addMissing(missing)));missingGrid.append(card);}section.append(missingGrid,n('p',t('Agregar ingredientes amplía las recetas posibles; no garantiza tres opciones dentro de la tolerancia diaria.','Adding ingredients expands possible recipes; it does not guarantee three options within daily tolerance.')));}
     container.append(section);
    }
