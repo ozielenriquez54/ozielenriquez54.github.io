@@ -72,7 +72,7 @@
     const svg=(tag,attrs)=>{const n=doc.createElementNS(SVG_NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
     const card=(title,cls)=>{const c=node('section',undefined,'tg-card'+(cls?' '+cls:''));if(title)c.append(node('h2',title,'tg-card-title'));return c;};
     // Abrir el registro siempre muestra el día pedido (o hoy) en la interfaz de seguimiento existente.
-    const go=opts=>{if(opts.log&&log&&current)log.show(current.target,opts.date??current.today,logMacros);if(typeof navigate==='function')navigate(opts);};
+    const go=opts=>{const dated={...opts,date:opts.date??current?.date};if(dated.log&&log&&current)log.show(current.target,dated.date,logMacros);if(typeof navigate==='function')navigate(dated);};
     function clear(){epoch++;current=null;weeklyUI?.clear();weeklyUI=null;for(const s of Object.values(slots))s?.replaceChildren();}
     function loading(){
       clear();for(const s of [slots.today,slots.progress]){const p=node('p',t('state.loading'),'tg-loading');p.setAttribute('role','status');s?.append(p);}
@@ -135,20 +135,35 @@
     // ---------- Hoy ----------
     function renderToday(today,day,goal,days){
       const s=slots.today;if(!s)return;
+      const historical=today!==current.today;
       const hour=now().getHours();
       const head=node('header',undefined,'tg-hero');
-      head.append(node('p',longDate(today),'tg-eyebrow'),node('h1',t(hour<12?'greet.morning':hour<19?'greet.afternoon':'greet.evening')));
+      const dates=node('div'),label=node('label',t('progress.date')),input=node('input');
+      Object.assign(dates.style,{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'10px'});
+      input.type='date';input.value=today;input.max=current.today;input.setAttribute('aria-label',t('progress.date'));
+      const change=date=>{
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T00:00:00Z'))||addDays(date,0)!==date||date>current.today){input.value=current.date;return;}
+        return show(current.target,current.today,date);
+      };
+      input.addEventListener('change',()=>change(input.value));label.append(input);
+      const previous=node('button',t('diary.prevDay'),'tg-btn-ghost'),next=node('button',t('diary.nextDay'),'tg-btn-ghost'),reset=node('button',t('progress.backToday'),'tg-btn-ghost');
+      for(const b of [previous,next,reset])b.type='button';
+      previous.addEventListener('click',()=>change(addDays(today,-1)));next.addEventListener('click',()=>change(addDays(today,1)));reset.addEventListener('click',()=>change(current.today));
+      next.disabled=reset.disabled=!historical;
+      dates.append(previous,label,next,reset);
+      const status=node('output','');status.setAttribute('role','status');
+      head.append(dates,status,node('p',longDate(today),'tg-eyebrow'),node('h1',t(historical?'progress.daySummary':hour<12?'greet.morning':hour<19?'greet.afternoon':'greet.evening')));
       const grid=node('div',undefined,'tg-grid');
 
       // 1. Objetivo de hoy (prescripción del coach + consumo registrado)
-      const target=card(t('today.goalTitle'),'tg-span-2 tg-target');
-      if(!goal)target.append(pending(t('today.noGoal')));
+      const target=card(t(historical?'progress.dayGoal':'today.goalTitle'),'tg-span-2 tg-target');
+      if(!goal)target.append(pending(t(historical?'progress.noDayGoal':'today.noGoal')));
       else{
         const body=node('div',undefined,'tg-target-body');
         body.append(ring(goal,day.intake?.totals),macroBars(goal,day.intake?.totals));
         target.append(chip(t('today.prescribed'),'info'),body);
         if(!model)target.append(pending(t('today.intakeUnavailable')));
-        else if(!day.intake)target.append(node('p',t('today.noIntake'),'tg-muted'));
+        else if(!day.intake)target.append(node('p',t(historical?'progress.noDayIntake':'today.noIntake'),'tg-muted'));
       }
 
       // 2. Peso (objetivo físico con la información real disponible)
@@ -181,7 +196,7 @@
       actions.append(list);
 
       // 4. Cumplimiento de hoy
-      const tasksCard=card(t('tasks.title'),'tg-tasks-card');
+      const tasksTitle=t(historical?'progress.dayTasks':'tasks.title'),tasksCard=card(tasksTitle,'tg-tasks-card');
       const intake=day.intake,habitsMarked=marked(day);
       const adherence=intake?.status==='COMPLETE'&&goal?domain.dailyAdherence(intake,goal).status:null;
       const tasks=[
@@ -193,7 +208,7 @@
       const available=tasks.filter(x=>x.state!=='unavailable'),done=available.filter(x=>x.state==='done').length;
       if(available.length){
         tasksCard.append(node('p',done===available.length?t('tasks.allDone'):t('tasks.count',{n:done,total:available.length}),'tg-progress-text'));
-        const meter=node('div',undefined,'tg-track tg-meter');meter.setAttribute('role','progressbar');meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',String(available.length));meter.setAttribute('aria-valuenow',String(done));meter.setAttribute('aria-label',t('tasks.title'));
+        const meter=node('div',undefined,'tg-track tg-meter');meter.setAttribute('role','progressbar');meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',String(available.length));meter.setAttribute('aria-valuenow',String(done));meter.setAttribute('aria-label',tasksTitle);
         const fill=node('span');fill.style.width=Math.round(done/available.length*100)+'%';meter.append(fill);tasksCard.append(meter);
       }
       const ol=node('ol',undefined,'tg-tasks');
@@ -264,7 +279,7 @@
       const s=slots.progress;if(!s)return;
       if(!model){const c=card(t('nav.progress'));c.append(pending(t('progress.unavailable')));s.append(c);return;}
       const sum=summarize(days,goal,domain);
-      const week=card(t('week.title'),'tg-span-2');week.append(node('p',t('week.sub'),'tg-sub'));
+      const week=card(t('week.title'),'tg-span-2');week.append(node('p',shortDate(addDays(today,-6))+' — '+shortDate(today),'tg-sub'));
       const grid=node('div',undefined,'tg-kpis');
       const delta=hasValue(sum.weekAvgWeight)&&hasValue(sum.prevAvgWeight)?sum.weekAvgWeight-sum.prevAvgWeight:null;
       grid.append(
@@ -313,12 +328,14 @@
       g.append(pres,soon);s.append(g);
     }
 
-    async function show(target,today){
+    async function show(target,today,selectedDate=null){
       const same=current&&current.target.gymId===target.gymId&&current.target.clientId===target.clientId;
+      const date=selectedDate??(same?current.date:today);
       if(!same)loading();
       const ticket=++epoch;
+      const status=same&&slots.today?.querySelector?.('output');if(status)status.textContent=t('state.loading');
       try{
-        const [history,goalRead,profile]=await Promise.all([model?model.history(target,addDays(today,-(HISTORY_DAYS-1)),today):Promise.resolve(null),macros&&!profiles?macros.read(target):Promise.resolve(null),profiles?profiles.read(target):Promise.resolve(null)]);
+        const [history,goalRead,profile]=await Promise.all([model?model.history(target,addDays(date,-(HISTORY_DAYS-1)),date):Promise.resolve(null),macros&&!profiles?macros.read(target):Promise.resolve(null),profiles?profiles.read(target):Promise.resolve(null)]);
         if(ticket!==epoch)return;
         const open=same&&slots.progress?.querySelector?.('details')?.open;
         const y=root.scrollY;
@@ -326,12 +343,12 @@
         for(const s of Object.values(slots))s?.replaceChildren();
         const kg=profile?.profile?.data?.pesoObjetivo;
         weightGoal=Number.isFinite(kg)?weightText(kg)+suffix():null;
-        current={target,today};
-        const days=profiles?bindTargets(history?.days??[],profile,today):history?.days??[],day=days.at(-1)??{date:today},goal=goalForDay(day,goalRead?.macros??null);
-        renderToday(today,day,goal,days);renderFood(day,goal);renderProgress(today,days,goal,target);renderPlan(target,profile?.current?.origin==='CLIENT_CALCULATOR'?null:profile?.current??goalRead);
+        current={target,today,date};
+        const days=profiles?bindTargets(history?.days??[],profile,today):history?.days??[],day=days.find(d=>d.date===date)??{date},goal=goalForDay(day,date===today?goalRead?.macros??null:null);
+        renderToday(date,day,goal,days);renderFood(day,goal);renderProgress(date,days,goal,target);renderPlan(target,profile?.current?.origin==='CLIENT_CALCULATOR'?null:profile?.current??goalRead);
         if(open)slots.progress.querySelector('details').open=true;
         if(same&&Number.isFinite(y))root.scrollTo?.({top:y,behavior:'instant'});
-      }catch{if(ticket===epoch)error(onRetry??(()=>show(target,today)));}
+      }catch{if(ticket===epoch)error(()=>show(target,today,date));}
     }
     async function refresh(){if(current)await show(current.target,current.today);}
     return {show,refresh,clear,loading,error};

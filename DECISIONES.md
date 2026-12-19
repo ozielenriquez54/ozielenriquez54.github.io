@@ -1,5 +1,14 @@
 # Decisiones — Twogramms
 
+## 2026-12-19 - Paquete de fecha de Progreso
+- [U] Solicitado preparar paquete y comando para publicar solo en el piloto. [C] Base y reversión 235128945bbe234d3198139945c32b403cdb98ae; siete rutas limitadas al selector, traducciones, navegación, prueba y continuidad. Se preservan las mejoras anteriores, incluida la presentación de macros por alimento.
+- [C] Ejecutor con verificación local por defecto; --publicar crea commit y push normal únicamente tras verificar origen, base remota, árbol y ausencia de cambios ajenos. Reintentos reutilizan el commit exacto. No despliega ni modifica configuración de Render. Mantener Auto-Deploy Off y node server/isolated-pilot.cjs --nutrition-pilot.
+
+
+## 2026-12-19 - Navegación temporal en Progreso
+- [U] Solicitada selección de fecha para consultar días anteriores. [C] Se reutilizan history, targetForRecord y los formularios existentes. La fecha consultada es distinta de hoy: un día histórico sin vínculo no recibe la prescripción actual. El resumen semanal indica fechas concretas. Seleccionar fecha es solo lectura y no cambia el menú ni consumos.
+- [C] Navegación limitada hasta hoy; fecha y detalles abiertos conservados en refresco del mismo ámbito. Cambio de cliente/gimnasio y cierre de sesión reinician la vista. Sin almacenamiento de preferencias entre usuarios.
+
 ## 2026-12-18 - Macros por alimento registrado
 - [C] El desglose por alimento usa nutritionSnapshot de la entrada, con máximo un decimal visible, etiquetas ES/EN y gramos. No recalcula desde el catálogo actual ni altera datos históricos. La pantalla de edición muestra los valores de la cantidad ya guardada. [H] Simplificación del selector de preparación y lector de códigos de barras siguen pendientes, sin implementación en esta corrección.
 

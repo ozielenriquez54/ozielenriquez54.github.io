@@ -5,6 +5,7 @@
   // de seguimiento, el detalle de macros y la autenticación siguen solo en español.
   const STRINGS={
     es:{
+      'progress.date':'Fecha de Progreso','progress.backToday':'Volver a hoy','progress.daySummary':'Resumen del día','progress.dayGoal':'Objetivo de este día','progress.noDayGoal':'No hay un objetivo vinculado a este día.','progress.noDayIntake':'No hay alimentos registrados en este día.','progress.dayTasks':'Registros de este día',
       'nav.today':'Hoy','nav.food':'Diario','nav.foods':'Mis alimentos','nav.menu':'Mi menú','nav.progress':'Progreso','nav.plan':'Mi plan',
       'foods.loading':'Verificando catálogo y acceso…','menu.pending':'Pendiente: el generador de menús todavía no está conectado. Puedes registrar tus alimentos libremente en Diario.',
       'shell.logout':'Cerrar sesión','shell.pilot':'Piloto','shell.preview':'Vista previa','shell.lang':'English',
@@ -72,6 +73,7 @@
       'state.retry':'Reintentar','state.loading':'Cargando…','state.error':'No se pudo cargar esta información. Vuelve a intentarlo en unos momentos.'
     },
     en:{
+      'progress.date':'Progress date','progress.backToday':'Back to today','progress.daySummary':'Day summary','progress.dayGoal':'Target for this day','progress.noDayGoal':'No target is linked to this day.','progress.noDayIntake':'No food logged on this day.','progress.dayTasks':'Logs for this day',
       'nav.today':'Today','nav.food':'Diary','nav.foods':'My foods','nav.menu':'My menu','foods.loading':'Checking catalog and access?','menu.pending':'Pending: the menu generator is not connected yet. You can freely log foods in Diary.','nav.progress':'Progress','nav.plan':'My plan',
       'shell.logout':'Sign out','shell.pilot':'Pilot','shell.preview':'Preview','shell.lang':'Español',
       'shell.partial':'English translation is partial: the tracking form, macros detail and sign-in remain in Spanish.',

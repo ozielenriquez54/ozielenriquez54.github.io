@@ -1,5 +1,16 @@
 # Historial técnico — Twogramms
 
+## 2026-12-19 - Paquete de fecha de Progreso
+- [C] Diferencias funcionales comparadas con la copia limpia de 2351289: solo home, i18n y composición. Documentación publicada parte de la base y añade solo entradas de fecha de Progreso. Nuevo test específico; siete rutas exactas. Parche aplicado a índice alternativo desde la base y árbol coincidente, sin alterar índice original ni publicar.
+- [C] El primer empaquetado se detuvo porque client-journey-integration.test.cjs no existe en la base publicada. Se incorporaron únicamente las dos funciones exactas del fixture ya aprobado como cadenas dentro de progress-date.test.cjs. No se publican otros tests ni diagnósticos. Segundo empaquetado aprobado. No se repitieron pruebas funcionales.
+
+
+## 2026-12-19 - Selector de fecha de Progreso
+- [C] Causa: pilot-client-home-ui.show recibía hoy y no ofrecía navegación temporal; el historial ya contenía los días previos. Cambio en pilot-client-home-ui.js, pilot-client-i18n.js y composición pilot-client-journey.js para abrir Diario en la fecha consultada.
+- [C] Cinco casos nuevos en progress-date.test.cjs aprobados: objetivo histórico/totales/rango/acciones/ES-EN; fechas inválidas y cambio de ámbito; respuestas tardías; carga conservando resumen; integración de navegación a Diario con ámbito activo. Sin pruebas generales ni escrituras remotas.
+- [C] Primer ensayo: 2 de 3 aprobados; el caso ES/EN falló porque el DOM simulado no tenía localStorage. Añadido almacenamiento ficticio y repetido solo el caso fallido, aprobado. Dos casos adicionales aprobados después. Un parche inicial no encontró contexto y no se aplicó; un intento posterior no pudo escribir el archivo de pruebas de integración existente. Se conservó ese archivo y se reutilizó su harness desde el nuevo test.
+- [H] Verificación visual en navegador y publicación pendientes. No se atribuye la captura previa a esta corrección local.
+
 ## 2026-12-18 - Macros por alimento registrado
 - [C] El empaquetado inicial falló por profundidad de almacenes Git alternos. La lectura se recuperó enumerando las dependencias existentes en el índice temporal. Clonar con disociación y su variante local fallaron por restricciones de sh.exe. Se comprobó crear repositorio independiente con git init y copiar los objetos Git locales antes de aplicar el parche. Árbol resultante correcto y sin dependencias de alternates. Sin commit ni conexiones remotas.
 - [C] La fila de Diario y su panel de edición mostraban cantidad y kcal, omitiendo los macros presentes en el registro. Añadido desglose de presentación. Una prueba específica aprobada para porción guardada, diferencia frente a datos de catálogo, panel de edición, ES/EN, día cerrado y ausencia de escrituras. Sin auditorías ni repetición de pruebas anteriores.

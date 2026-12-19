@@ -1,5 +1,16 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-19 - Paquete de fecha de Progreso
+- [C] Paquete aislado progreso-fecha-release-20261219 sobre 235128945bbe234d3198139945c32b403cdb98ae: siete rutas, manifiesto con hashes, parche, ejecutor y reversión a la misma base. Aplicación y árbol comprobados en repositorio independiente e índice alternativo; índice original intacto. Se reutilizan cinco pruebas aprobadas, sin repetirlas.
+- [C] El fixture de composición reutilizado no está publicado en la base: se incorpora su código exacto dentro del test del paquete, excluyendo los ensayos ajenos del archivo original. Sin cambios funcionales adicionales ni dependencias locales de pruebas omitidas.
+- [H] Commit, push, despliegue y verificación visual pendientes. Solo twogramms-preprod-test, Auto-Deploy Off y arranque nutricional existente. Confirmar reversión disponible en Render antes del despliegue.
+
+
+## 2026-12-19 - Fecha consultable en Progreso
+- [U] La captura muestra el resumen del día actual vacío y el día anterior con 188 kcal en Historial; se solicita seleccionar fecha en Progreso.
+- [C] Selector local con día anterior/siguiente y Volver a hoy. Consulta 30 días terminando en la fecha elegida, mantiene vínculos históricos de prescripción y no escribe registros. Las acciones de Diario y seguimiento reciben esa fecha. Fecha conservada durante refresco e idioma, reiniciada al cambiar ámbito o limpiar sesión.
+- [C] Cinco pruebas específicas nuevas aprobadas en ejecuciones acotadas. Sin commit, push ni despliegue. [H] Pendientes paquete y validación visual publicada; el piloto todavía no tiene este selector.
+
 ## 2026-12-18 - Macros por alimento registrado
 - [U] Publicado el ajuste de desayunos, aparecen los dos yogures y la selección persiste. Registro directo de alimento y alta personal con 50 g comprobados por el usuario en cuenta de prueba. [C] Diario muestra proteína, carbohidratos y grasa por entrada junto a la cantidad registrada, también al abrir edición. Corrección local pendiente de publicación.
 

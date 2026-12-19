@@ -47,7 +47,7 @@
    shell.onTabChange?.(tab=>{if(tab==='menu'&&current){if(active)void menu.open();else menu.deferRead();}});
    inventory=keep(root.PilotInventory.mount(doc.getElementById('inventory-root'),{measures,model:model(root.PilotInventory),onChanged:()=>active&&menu.clear()}));
    const log=keep(root.PilotTrackingUI.mount(doc.getElementById('tracking-root'),{model:model(root.PilotTrackingService),profiles:profiles(),onSaved:()=>active&&home.refresh()}));
-   home=keep(root.PilotClientHomeUI.mount({today:doc.getElementById('home-today-root'),progress:doc.getElementById('home-progress-root')},{model:model(root.PilotTrackingService),profiles:profiles(),macros:macros(),log,logMacros:macros(),weeklyMacros:macros(),diaryAvailable:true,profileAvailable:true,navigate:shell.navigate}));
+   home=keep(root.PilotClientHomeUI.mount({today:doc.getElementById('home-today-root'),progress:doc.getElementById('home-progress-root')},{model:model(root.PilotTrackingService),profiles:profiles(),macros:macros(),log,logMacros:macros(),weeklyMacros:macros(),diaryAvailable:true,profileAvailable:true,navigate:opts=>{if(opts.tab==='food'&&opts.date&&active&&current)void diary?.show(identity(current),opts.date);shell.navigate(opts);}}));
    diary=keep(root.PilotDiaryUI.mount(doc.getElementById('diary-root'),{measures,model:model(root.PilotDiaryService),profiles:profiles(),macros:macros(),panel:shell.foodPanel(),onChanged:()=>active&&home.refresh()}));
   }else{
    for(const e of doc.querySelectorAll('[data-tab="foods"], [data-tab="menu"]'))e.hidden=true;
