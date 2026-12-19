@@ -1,5 +1,10 @@
 # Historial técnico — Twogramms
 
+## 2026-12-19 - Redondeo uniforme Diario y Progreso
+- [C] Paquete de cinco rutas comparado contra copia limpia de 4c62329. Aplicación del parche en índice alternativo reproduce el árbol; ejecutor en modo verificación aprobado. Preserva selector de fecha y macros por alimento. No se repitió la prueba aprobada para empaquetar.
+- [C] Cambio en dos líneas funcionales de pilot-diary-ui.js: evitar pre-redondeo toFixed de macros y redondeo por cada suma en subtotal visual. Reutiliza Intl existente para presentar datos sin alterar snapshots.
+- [C] Nueva prueba rounding parity en pilot-units.test.cjs aprobada en ejecución filtrada: ES/EN, 46.15/44.05/8.65 iguales en ambas vistas, porción/subtotal, kcal enteras, datos intactos, cero escrituras y suma de pequeñas cantidades sin pérdida intermedia. Sin fallos ni repetición de suites anteriores.
+
 ## 2026-12-19 - Paquete de fecha de Progreso
 - [C] Diferencias funcionales comparadas con la copia limpia de 2351289: solo home, i18n y composición. Documentación publicada parte de la base y añade solo entradas de fecha de Progreso. Nuevo test específico; siete rutas exactas. Parche aplicado a índice alternativo desde la base y árbol coincidente, sin alterar índice original ni publicar.
 - [C] El primer empaquetado se detuvo porque client-journey-integration.test.cjs no existe en la base publicada. Se incorporaron únicamente las dos funciones exactas del fixture ya aprobado como cadenas dentro de progress-date.test.cjs. No se publican otros tests ni diagnósticos. Segundo empaquetado aprobado. No se repitieron pruebas funcionales.

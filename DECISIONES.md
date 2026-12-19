@@ -1,5 +1,10 @@
 # Decisiones — Twogramms
 
+## 2026-12-19 - Redondeo uniforme Diario y Progreso
+- [C] Publicar únicamente pilot-diary-ui.js, el caso nuevo en pilot-units.test.cjs y las tres entradas de continuidad del redondeo. Ejecutor normal con verificación de origen/base/árbol y reintento idempotente; no despliega ni modifica Auto-Deploy.
+- [U] Solicitado corregir la presentación y preparar publicación exclusiva al piloto, sin cambiar históricos. [C] Se usa el formato local existente directamente sobre macros almacenados, como Progreso, sin redondeo previo con toFixed. Subtotales solo de interfaz conservan precisión hasta presentar el resultado. No se recalculan kcal de alimentos ni se corrigen datos ficticios.
+- [C] Mantener Auto-Deploy Off y node server/isolated-pilot.cjs --nutrition-pilot. Base/reversión: 4c623299824743a41f8d963c481178854d79f7e9. No modificar producción, permisos, SQL o consumos.
+
 ## 2026-12-19 - Paquete de fecha de Progreso
 - [U] Solicitado preparar paquete y comando para publicar solo en el piloto. [C] Base y reversión 235128945bbe234d3198139945c32b403cdb98ae; siete rutas limitadas al selector, traducciones, navegación, prueba y continuidad. Se preservan las mejoras anteriores, incluida la presentación de macros por alimento.
 - [C] Ejecutor con verificación local por defecto; --publicar crea commit y push normal únicamente tras verificar origen, base remota, árbol y ausencia de cambios ajenos. Reintentos reutilizan el commit exacto. No despliega ni modifica configuración de Render. Mantener Auto-Deploy Off y node server/isolated-pilot.cjs --nutrition-pilot.

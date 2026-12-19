@@ -113,6 +113,28 @@ test('menu fl oz is sent as original ml and changing display units never logs a 
  await form.emit('submit');assert.equal(calls[0][3][0].amount.quantity,215.123456);assert.equal(calls[0][3][0].amount.unit,'ml');
 });
 
+test('rounding parity: Diary and Progress format original macros once in ES EN without writes',async()=>{
+ const {ctx,doc,switchTo}=setup(),diary=doc.createElement('div'),today=doc.createElement('div'),progress=doc.createElement('div');
+ const goal={kcal:1971,proteinG:135,carbsG:225,fatG:59},writes=[];
+ const totals={kcal:188.5,proteinG:46.15,carbsG:44.05,fatG:8.65};
+ const entries=[{entryId:'synthetic',mealType:'BREAKFAST',mealId:'breakfast',quantity:100,unit:'g',foodSnapshot:{amountKind:'MEASURED',definitionSnapshot:{displayName:'Synthetic'}},nutritionSnapshot:totals}];
+ const day={status:'COMPLETE',entries,totals,revision:1},before=JSON.stringify(day),macros={read:async()=>({macros:goal})};
+ const model={invalidate(){},read:async()=>day,foods:async()=>[],save:async c=>writes.push(c)};
+ const log=ctx.PilotDiaryUI.mount(diary,{model,macros,newId:()=> 'id'});
+ const home=ctx.PilotClientHomeUI.mount({today,progress},{model:{history:async()=>({days:[{date:'2026-12-18',intake:day}]})},macros,domain:{dailyAdherence:()=>({status:'NOT_ADHERENT'})}});
+ for(const language of ['es','en']){
+  switchTo(language);await log.show(target,'2026-12-18');await home.show(target,'2026-12-18');
+  const values=n=>find(n,e=>e.className==='tg-macro-value').map(e=>find(e,c=>c.tagName==='strong')[0].textContent);
+  assert.deepEqual(values(diary),values(today));assert.deepEqual(values(diary),['46.2','44.1','8.7']);
+  assert.match(find(diary,n=>n.className==='tg-entry')[0].textContent,/46.2 g/);
+  assert.match(find(diary,n=>n.className==='tg-muted tg-meal-macros')[0].textContent,/46.2/);
+  assert.match(diary.textContent,/189/);assert.match(today.textContent,/1,782/);
+ }
+ assert.equal(JSON.stringify(day),before);assert.equal(writes.length,0);
+ const subtotal=ctx.PilotDiaryUI.subtotal([{nutritionSnapshot:{proteinG:0.04}},{nutritionSnapshot:{proteinG:0.04}}]);
+ near(subtotal.proteinG,0.08);assert.equal(subtotal.proteinG.toLocaleString('en-US',{maximumFractionDigits:1}),'0.1');
+});
+
 test('entry macros: saved portions and edit details show historical per-food values ES EN',async()=>{
  const {ctx,doc,switchTo}=setup(),root=doc.createElement('div'),writes=[];
  const entry={entryId:'e',foodId:'f',foodRevision:1,mealType:'BREAKFAST',mealId:'breakfast',quantity:50,unit:'g',

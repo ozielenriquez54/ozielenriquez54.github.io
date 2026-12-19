@@ -26,7 +26,7 @@
   }
   function subtotal(entries){
     const s={kcal:0,proteinG:0,carbsG:0,fatG:0};
-    for(const e of entries)for(const k of KEYS)s[k]=Math.round((s[k]+(Number(e.nutritionSnapshot?.[k])||0))*10)/10;
+    for(const e of entries)for(const k of KEYS)s[k]+=Number(e.nutritionSnapshot?.[k])||0;
     return s;
   }
   function addDays(date,days){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
@@ -81,8 +81,8 @@
     }
     function summary(totals,goal){
       const c=node('section',undefined,'tg-card tg-food-summary');
-      // Restante = objetivo − consumido, ambos redondeados como se muestran (sin descuadres de 1).
-      const consumed=k=>Number(Number(totals?.[k]??0).toFixed(k==='kcal'?0:1)),pct=k=>goal?.[k]>0?Math.min(100,Math.round(consumed(k)/goal[k]*100)):0;
+      // Like Progress, format macros once from the stored precision. No pre-rounding.
+      const consumed=k=>k==='kcal'?Math.round(totals?.[k]??0):Number(totals?.[k]??0),pct=k=>goal?.[k]>0?Math.min(100,Math.round(consumed(k)/goal[k]*100)):0;
       const head=node('div',undefined,'tg-food-kcal'),big=node('div',undefined,'tg-food-kcal-main');
       big.append(node('strong',fmt(consumed('kcal')),'tg-num'),node('span',goal?' / '+fmt(goal.kcal)+' kcal':' kcal','tg-muted'));
       head.append(big);

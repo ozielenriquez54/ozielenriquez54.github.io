@@ -1,5 +1,11 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-19 - Redondeo uniforme Diario y Progreso
+- [C] Paquete redondeo-release-20261219 aislado y verificado: cinco rutas, hashes, parche, árbol reproducido en índice separado y ejecutor corto. Base/reversión 4c623299824743a41f8d963c481178854d79f7e9. Sin commit, push ni despliegue; índice original intacto.
+- [C] Diario deja de aplicar toFixed antes del formato visible de macros; usa la precisión original, como Progreso. Subtotales visuales suman snapshots sin redondear cada incorporación. Energía visible entera; macros con máximo un decimal. No cambia registros, datos del catálogo ni reglas nutricionales.
+- [C] Una nueva prueba específica aprobada ES/EN: mismo 46.2 para 46.15, coincidencia de los tres macros, filas/subtotales, kcal enteras, ausencia de escrituras y conservación exacta de datos. Comprueba acumulación 0.04 + 0.04 antes del redondeo visible.
+- [H] Publicación y comprobación remota pendientes. Base y reversión previstas: 4c623299824743a41f8d963c481178854d79f7e9; solo twogramms-preprod-test.
+
 ## 2026-12-19 - Paquete de fecha de Progreso
 - [C] Paquete aislado progreso-fecha-release-20261219 sobre 235128945bbe234d3198139945c32b403cdb98ae: siete rutas, manifiesto con hashes, parche, ejecutor y reversión a la misma base. Aplicación y árbol comprobados en repositorio independiente e índice alternativo; índice original intacto. Se reutilizan cinco pruebas aprobadas, sin repetirlas.
 - [C] El fixture de composición reutilizado no está publicado en la base: se incorpora su código exacto dentro del test del paquete, excluyendo los ensayos ajenos del archivo original. Sin cambios funcionales adicionales ni dependencias locales de pruebas omitidas.
