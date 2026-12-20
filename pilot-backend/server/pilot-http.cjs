@@ -17,7 +17,7 @@ const PUBLIC_ROOT=path.resolve(__dirname,'../../nutrika');
 // partir de `config.supabaseUrl` (ya validado estrictamente por
 // loadPilotConfig), nunca de un valor hardcodeado.
 function buildCsp(supabaseUrl){
-  return `default-src 'none'; script-src 'self'; connect-src 'self' ${supabaseUrl}; style-src 'unsafe-inline'; img-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; worker-src 'none'`;
+  return `default-src 'none'; media-src 'self' blob:; script-src 'self'; connect-src 'self' ${supabaseUrl}; style-src 'unsafe-inline'; img-src 'self'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; worker-src 'none'`;
 }
 
 // Identidad visual Twogramms para la vista Cliente (sin logotipo ni paleta de
@@ -371,7 +371,7 @@ function page(kind,config){
   <section id="pilot-access" hidden><div id="macros-root"></div><div id="diary-root"></div><div id="tracking-root"></div><div id="coach-history-root"></div>${provisioningRoot}</section>
   <nav aria-label="Vistas del piloto"><a href="/index.html">Cliente</a><a href="/coach.html">Coach</a></nav></main><script src="/vendor/supabase.js" defer></script><script src="/pilot-auth.js" defer></script><script src="/manual-macros-domain.js" defer></script><script src="/pilot-macros-service.js" defer></script><script src="/pilot-macros-ui.js" defer></script><script src="/pilot-diary-service.js" defer></script><script src="/pilot-diary-ui.js" defer></script>${trackingScripts}${provisioningScripts}<script src="/pilot-auth-ui.js" defer></script></body></html>`;
 }
-function createPilotServer({journeyServices=null,profileService=null,env=process.env,manualMacrosService,diaryService=null,manualMacrosWriteEnabled=false,trackingService=null,readOnly=false,localAdmin=false,adminProvisioningService=null}={}){
+function createPilotServer({barcodeLookup,journeyServices=null,profileService=null,env=process.env,manualMacrosService,diaryService=null,manualMacrosWriteEnabled=false,trackingService=null,readOnly=false,localAdmin=false,adminProvisioningService=null}={}){
   if(readOnly&&(journeyServices||profileService||diaryService||manualMacrosWriteEnabled||trackingService))throw new Error('READ_ONLY_REQUIRED');
   if(journeyServices&&(!profileService||!diaryService||!trackingService||!journeyServices.inventory||!journeyServices.reviews||typeof journeyServices.verifySession!=='function'))throw new Error('JOURNEY_DEPENDENCIES_REQUIRED');
   const config=loadPilotConfig(env); // Fail before opening any listener.
@@ -431,6 +431,11 @@ function createPilotServer({journeyServices=null,profileService=null,env=process
     html=html.replace('<script src="/pilot-auth-ui.js"',['pilot-inventory','pilot-menu','pilot-reviews','pilot-coach-observer','pilot-client-journey'].map(n=>`<script src="/${n}.js" defer></script>`).join('')+'<script src="/pilot-auth-ui.js"');
     routes.set(route,[type,Buffer.from(html)]);
   }
+  if(diaryService){
+    routes.set('/pilot-barcode.js',['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,'pilot-barcode.js'))]);
+    routes.set('/vendor/html5-qrcode.js',['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,'vendor/html5-qrcode-2.3.8.min.js'))]);
+    for(const route of ['/index.html','/coach.html']){const [type,bytes]=routes.get(route);routes.set(route,[type,Buffer.from(bytes.toString().replace('<script src="/pilot-diary-ui.js"','<script src="/vendor/html5-qrcode.js" defer></script><script src="/pilot-barcode.js" defer></script><script src="/pilot-diary-ui.js"'))]);}
+  }
   routes.set('/',routes.get('/index.html'));
   if(readOnly){
     const [type,data]=routes.get('/pilot-config.json');
@@ -482,7 +487,7 @@ function createPilotServer({journeyServices=null,profileService=null,env=process
     }
     if(await handleProfile(req,res,profileService,config.publicOrigin))return;
     if(await handleManualMacros(req,res,macros,config.publicOrigin))return;
-    if(await handleDiary(req,res,diaryService,config.publicOrigin))return;
+    if(await handleDiary(req,res,diaryService,config.publicOrigin,barcodeLookup))return;
     if(handleTracking&&await handleTracking(req,res,trackingService,config.publicOrigin??'http://'+req.headers.host))return;
     if(await handleAdminProvisioning(req,res,adminProvisioningService,config.publicOrigin))return;
     if(!['GET','HEAD'].includes(req.method)){

@@ -33,6 +33,7 @@
   const macros=()=>model(root.PilotMacrosService,role),profiles=()=>model(root.PilotProfileService);
   const keep=ui=>{uis.push(ui);return ui;};
   let home,diary,inventory,menu,observer;
+  shell.onTabChange?.(()=>root.PilotBarcode?.cancel());
   const measures=root.PilotInventory?.createMeasures?.(doc);
   const identity=t=>({gymId:t.gymId,clientId:t.clientId});
   const refreshRecords=()=>active&&current?Promise.all([home?.show(identity(current),today()),diary?.refresh(),observer?.refresh()]):Promise.resolve();
@@ -55,7 +56,7 @@
   }
   function resetViews(){measures?.scope(null,null);scope++;release();for(const ui of uis)ui.clear();for(const m of models)m.invalidate();}
   function clear(){active=false;epoch++;targets.invalidate();current=null;actor=null;choices=[];resetViews();host.replaceChildren();}
-  function suspend(){checking=true;active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();}
+  function suspend(){root.PilotBarcode?.cancel();checking=true;active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();}
   function sessionChanged(userId){if(!userId||actor!==userId)clear();else suspend();}
   function chrome(){
    host.replaceChildren();if(!active)return;

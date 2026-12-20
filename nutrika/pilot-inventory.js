@@ -57,7 +57,7 @@
    if(!response.ok||after.error||after.data?.session?.user?.id!==s.user.id||ticket!==epoch||!Object.hasOwn(result,'data'))throw Error('INVENTORY_UNAVAILABLE');
    return result.data;
   }
-  return {invalidate(){epoch++;},read:t=>request('/api/inventory?'+new URLSearchParams(t)),save:c=>request('/api/inventory',structuredClone(c)),createFood:c=>request('/api/inventory/personal-foods',structuredClone(c))};
+  return {lookupBarcode:(target,code)=>request('/api/diary/barcode?'+new URLSearchParams({...target,code})),invalidate(){epoch++;},read:t=>request('/api/inventory?'+new URLSearchParams(t)),save:c=>request('/api/inventory',structuredClone(c)),createFood:c=>request('/api/inventory/personal-foods',structuredClone(c))};
  }
  function mount(container,{model,measures,document:doc=root.document,i18n=root.PilotClientI18n,onChanged=()=>{},confirmRemoval=message=>root.confirm(message)}){
   let epoch=0,target=null,state=null,busy=false,query='',view=null,searchFrom=null,category='all';
@@ -69,6 +69,7 @@
   const key=f=>f.foodId+'@'+f.revision;
   let restoreFocus=null,checkAfterWrite=false,confirmedRemoval=null;
   function suspend(){
+   root.PilotBarcode?.cancel();
    if(!suspended&&container.contains?.(doc.activeElement))restoreFocus=doc.activeElement;
    epoch++;model.invalidate();suspended=true;container.inert=true;
    if(busy){interrupted=true;checkAfterWrite=true;}
@@ -198,7 +199,7 @@
    const detail=foodDetails(food);detail.className='inv-details';row.append(main,energy,actions,detail);return {element:row,check:actions.children[0]};
   }
   function personalForm(){
-   const details=node('details'),form=node('form'),fields={};details.append(node('summary',t('Agregar alimento personal','Add personal food')));
+   let importedBarcode;const details=node('details'),form=node('form'),fields={};details.append(node('summary',t('Agregar alimento personal','Add personal food')));
    const field=(key,label,type,options)=>{const wrap=node('label',label),input=node(options?'select':'input');input.name=key;input.required=!['sourceReference'].includes(key);input.style.display='block';input.style.maxWidth='100%';
     if(options)for(const [value,text] of options){const o=node('option',text);o.value=value;input.append(o);}else{input.type=type;if(type==='number'){input.min='0';input.step='any';}else input.maxLength=key==='displayName'?100:300;}
     wrap.append(input);form.append(wrap);fields[key]=input;return input;};
@@ -213,9 +214,15 @@
    const update=()=>{const unweighed=fields.profile.value==='VEGETABLE_ZERO';qty.disabled=fields.referenceUnit.disabled=unweighed;for(const k of ['referenceQuantity','referenceUnit','kcal','proteinG','carbsG','fatG'])fields[k].required=!unweighed;fields.sourceReference.required=fields.sourceKind.value==='MANUAL';};
    fields.profile.addEventListener('change',update);fields.sourceKind.addEventListener('change',update);
    form.append(node('p',t('Copia los valores para la cantidad de referencia. No inventes datos: se guardarán como pendientes de validar. Crear el alimento no registra consumo.','Copy values for the reference quantity. Do not invent data: they remain pending validation. Creating a food does not log consumption.')));
+   const barcodeHost=node('section'),scope={...target};
+   if(root.PilotBarcode&&model.lookupBarcode)root.PilotBarcode.mount(barcodeHost,{document:doc,lang:()=>i18n?.getLang()??'es',lookup:code=>model.lookupBarcode(scope,code),isCurrent:()=>!suspended&&target?.gymId===scope.gymId&&target?.clientId===scope.clientId,
+    onExisting:food=>{query=food.displayName;view='catalog';draw();},onDraft:draft=>{importedBarcode=draft.barcode;details.open=true;for(const [k,input] of Object.entries(fields))if(Object.hasOwn(draft,k))input.value=draft[k]??'';if(draft.referenceUnit)reference?.load(draft.referenceQuantity,draft.referenceUnit);update();}});
+   details.addEventListener('toggle',()=>{if(!details.open)root.PilotBarcode?.cancel();});
+   details.append(barcodeHost);
    const save=node('button',t('Crear alimento personal','Create personal food'));save.type='submit';form.append(save);
    form.addEventListener('submit',async event=>{event.preventDefault();if(busy||suspended||!state||form.reportValidity&&!form.reportValidity())return;const ticket=++epoch;busy=true;container.inert=true;
     const food=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
+    if(importedBarcode)food.barcode=importedBarcode;
     if(reference)Object.assign(food,food.profile==='VEGETABLE_ZERO'?{referenceQuantity:'',referenceUnit:''}:reference());
     try{await model.createFood({...target,food});if(ticket===epoch){onChanged();busy=false;form.reset?.();reference?.reset();update();await refresh();}}catch{if(ticket===epoch)error();}finally{if(ticket===epoch){busy=false;container.inert=false;}}
    });details.append(form);return details;
@@ -398,6 +405,7 @@
     input.min=String(0.01/units.factor(unit));remember(base,unit);
    });
    const read=()=>({referenceQuantity:String(binding.read()??''),referenceUnit:base});
+   read.load=(quantity,unit)=>{base=unit;select.value=unit;binding=units.bind(input,quantity,base,unit);input.min='0.01';};
    read.reset=()=>{base='g';select.value=selected(base);binding=units.bind(input,100,base,select.value);input.min=String(0.01/units.factor(select.value));};
    return read;
   }

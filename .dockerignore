@@ -98,3 +98,9 @@
 !pilot-backend/server/weekly-menu-http.cjs
 !pilot-backend/server/weekly-menu-store.cjs
 !nutrika/domain/weekly-menu.cjs
+
+!nutrika/pilot-barcode.js
+!nutrika/vendor/
+!nutrika/vendor/html5-qrcode-2.3.8.min.js
+!nutrika/vendor/html5-qrcode-LICENSE
+!pilot-backend/server/barcode-lookup.cjs

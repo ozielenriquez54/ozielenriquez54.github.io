@@ -30,6 +30,7 @@
     const note=$('lang-note');if(note){const text=i18n.t('shell.partial');note.textContent=text;note.hidden=!text;}
   }
   function showTab(tab,{scroll=true}={}){
+    root.PilotBarcode?.cancel();
     if(tab==='today')tab='progress';
     if(!TABS.includes(tab))tab='plan';
     for(const panel of doc.querySelectorAll('[data-panel]'))panel.hidden=panel.dataset.panel!==tab;
@@ -55,7 +56,7 @@
   // Panel de alimentos (Alimentación): PilotDiaryUI dibuja dentro de #food-sheet-root.
   const foodDialog=()=>$('food-dialog');
   function openFood(){const d=foodDialog();if(d&&!d.open){if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');}}
-  function closeFood(){const d=foodDialog();if(!d)return;$('food-sheet-root')?.replaceChildren();if(typeof d.close==='function'&&d.open)d.close();else d.removeAttribute('open');}
+  function closeFood(){root.PilotBarcode?.cancel();const d=foodDialog();if(!d)return;$('food-sheet-root')?.replaceChildren();if(typeof d.close==='function'&&d.open)d.close();else d.removeAttribute('open');}
   const foodPanel=()=>foodDialog()?{get root(){return $('food-sheet-root');},open:openFood,close:closeFood}:null;
   function navigate(opts={}){
     if(opts.tab)showTab(opts.tab);

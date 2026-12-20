@@ -58,9 +58,9 @@
     let inline=null,epoch=0,state=null,displayed=null;
     const panelRoot=()=>{if(panel)return panel.root;if(!inline){inline=node('section',undefined,'tg-card tg-food-panel');container.append(inline);}return inline;};
     const openPanel=()=>{if(panel)panel.open();};
-    function closePanel(){(panel?panel.root:inline)?.replaceChildren();if(panel)panel.close();}
+    function closePanel(){root.PilotBarcode?.cancel();(panel?panel.root:inline)?.replaceChildren();if(panel)panel.close();}
     const foodsRoot=doc.getElementById?.('foods-root');
-    function suspend(){epoch++;state=null;container.inert=true;if(foodsRoot)foodsRoot.inert=true;}
+    function suspend(){root.PilotBarcode?.cancel();epoch++;state=null;container.inert=true;if(foodsRoot)foodsRoot.inert=true;}
     function clear(){suspend();displayed=null;closePanel();inline=null;container.replaceChildren();foodsRoot?.replaceChildren();}
 
     // ---------- piezas ----------
@@ -271,6 +271,7 @@
 
     // Alimento personal: mismo formulario, mismos perfiles y validaciones del servidor.
     function personalFoodForm(s,currentMeal){
+      let importedBarcode;
       const details=node('details',undefined,'tg-personal'),summaryEl=node('summary',t('diary.personalAdd')),form=node('form',undefined,'tg-personal-form');
       const name=node('input'),profile=node('select'),referenceQuantity=node('input'),referenceUnit=node('select'),sourceKind=node('select'),sourceReference=node('input'),createButton=node('button',t('diary.personalSave')),createMessage=node('p',undefined,'tg-muted');
       name.type='text';name.maxLength=100;name.required=true;name.setAttribute('aria-label',t('diary.personalName'));name.placeholder=t('diary.personalName');
@@ -293,9 +294,17 @@
         createMessage.textContent=veg?t('diary.personalVegetable'):'';};
       profile.addEventListener('change',syncProfile);syncProfile();createButton.type='submit';
       const refRow=node('div',undefined,'tg-personal-ref');refRow.append(referenceQuantity,referenceUnit);
-      form.append(name,profile,refRow,macroBox,help,sourceKind,sourceReference,createButton,createMessage);details.append(summaryEl,form);
+      const barcodeHost=node('section');
+      if(root.PilotBarcode&&model.lookupBarcode)root.PilotBarcode.mount(barcodeHost,{document:doc,lang:()=>lang().getLang?.()??'es',lookup:code=>model.lookupBarcode(s.target,code),isCurrent:()=>s===state,
+       onExisting:food=>openAdd(currentMeal(),food.foodId),onDraft:draft=>{importedBarcode=draft.barcode;details.open=true;
+        const fields={displayName:name,profile,referenceQuantity,referenceUnit,sourceKind,sourceReference,...macroInputs};
+        for(const [k,input] of Object.entries(fields))if(Object.hasOwn(draft,k))input.value=draft[k]??'';
+        if(draft.referenceUnit)reference?.load(draft.referenceQuantity,draft.referenceUnit);syncProfile();
+       }});
+      details.addEventListener('toggle',()=>{if(!details.open)root.PilotBarcode?.cancel();});
+      form.append(barcodeHost,name,profile,refRow,macroBox,help,sourceKind,sourceReference,createButton,createMessage);details.append(summaryEl,form);
       form.addEventListener('submit',async event=>{event.preventDefault();if(s!==state||createButton.disabled)return;createButton.disabled=true;
-        const draft={displayName:name.value,profile:profile.value,referenceQuantity:referenceQuantity.value,referenceUnit:referenceUnit.value,sourceKind:sourceKind.value,sourceReference:sourceReference.value,
+        const draft={...(importedBarcode?{barcode:importedBarcode}:{}),displayName:name.value,profile:profile.value,referenceQuantity:referenceQuantity.value,referenceUnit:referenceUnit.value,sourceKind:sourceKind.value,sourceReference:sourceReference.value,
           ...Object.fromEntries(Object.entries(macroInputs).map(([k,v])=>[k,v.value]))};
         if(reference)Object.assign(draft,draft.profile==='VEGETABLE_ZERO'?{referenceQuantity:'',referenceUnit:''}:reference());
         try{const created=await model.createFood(s.target,draft);if(s===state){const meal=currentMeal();await show(s.target,s.date);if(state)openAdd(meal,created.foodId);}}

@@ -1,8 +1,8 @@
 'use strict';
 const {readJsonBody}=require('./manual-macros-http.cjs');
-async function handleDiary(req,res,service,approvedOrigin){
+async function handleDiary(req,res,service,approvedOrigin,barcodeLookup=require('./barcode-lookup.cjs').lookup){
   const route=req.url.split('?',1)[0];
-  if(!['/api/diary/day','/api/diary/foods','/api/diary/save','/api/diary/personal-foods'].includes(route))return false;
+  if(!['/api/diary/barcode','/api/diary/day','/api/diary/foods','/api/diary/save','/api/diary/personal-foods'].includes(route))return false;
   const send=(status,value)=>{if(!res.destroyed){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));}};
   try{
     if(!service){send(503,{error:'DIARY_DISABLED'});return true;}
@@ -11,7 +11,15 @@ async function handleDiary(req,res,service,approvedOrigin){
       (req.headers.origin&&req.headers.origin!==origin)||(writing&&req.headers.origin!==origin))throw new Error();
     const token=/^Bearer ([A-Za-z0-9._-]{1,8192})$/.exec(req.headers.authorization??'')?.[1];if(!token)throw new Error();
     const url=new URL(req.url,origin),keys=[...url.searchParams.keys()];let value;
-    if(route.endsWith('/save')&&writing){if(keys.length)throw new Error();value=await service.save(token,await readJsonBody(req));}
+    if(route.endsWith('/barcode')){
+      if(keys.length!==3||['gymId','clientId','code'].some(k=>url.searchParams.getAll(k).length!==1))throw new Error();
+      const target={gymId:url.searchParams.get('gymId'),clientId:url.searchParams.get('clientId')},code=url.searchParams.get('code');
+      if(!require('./barcode-lookup.cjs').validCode(code))throw new Error('INVALID_BARCODE');
+      await service.read(token,target,new Date().toISOString().slice(0,10));
+      const foods=await service.foods(token,target),matches=foods.filter(f=>(f.barcodes??[]).some(c=>c.replace(/^0+/,'')===code.replace(/^0+/,'')));
+      value=matches.length?{status:'SAVED',foods:matches}:await barcodeLookup(code);
+    }
+    else if(route.endsWith('/save')&&writing){if(keys.length)throw new Error();value=await service.save(token,await readJsonBody(req));}
     else if(route.endsWith('/personal-foods')&&writing){if(keys.length)throw new Error();value=await service.createFood(token,await readJsonBody(req));}
     else if(route.endsWith('/foods')){
       if(req.method!=='GET'||keys.length!==2||['gymId','clientId'].some(k=>url.searchParams.getAll(k).length!==1))throw new Error();
