@@ -1,5 +1,11 @@
 # Decisiones — Twogramms
 
+## 2026-12-19 - Aviso de periodo e historial del coach
+- [C] Paquete limitado a pilot-reviews.js, la prueba específica y tres entradas de continuidad. Reutiliza cuatro pruebas aprobadas, sin repetirlas; no incluye diagnósticos ajenos. Ejecutar --publicar hace commit/push verificados, nunca despliegue automático.
+- [U] Corregir explicación del botón y consulta del historial sin adelantar fechas ni alterar registros; preparar paquete solo para piloto.
+- [C] Historial usa read, la evaluación usa preview. No relajar el periodo de 14 días, solapamientos ni validación del servidor. Avisos locales orientativos; un rechazo remoto conserva un mensaje de consulta fallida sin atribuirlo falsamente a fechas futuras.
+- [C] Mantener Auto-Deploy Off y node server/isolated-pilot.cjs --nutrition-pilot. Reversión a 0753e8409584d726a688ee9b80dc2cf4dee8d223, sin modificar datos al revertir código.
+
 ## 2026-12-19 - Redondeo uniforme Diario y Progreso
 - [C] Publicar únicamente pilot-diary-ui.js, el caso nuevo en pilot-units.test.cjs y las tres entradas de continuidad del redondeo. Ejecutor normal con verificación de origen/base/árbol y reintento idempotente; no despliega ni modifica Auto-Deploy.
 - [U] Solicitado corregir la presentación y preparar publicación exclusiva al piloto, sin cambiar históricos. [C] Se usa el formato local existente directamente sobre macros almacenados, como Progreso, sin redondeo previo con toFixed. Subtotales solo de interfaz conservan precisión hasta presentar el resultado. No se recalculan kcal de alimentos ni se corrigen datos ficticios.

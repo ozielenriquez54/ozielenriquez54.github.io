@@ -1,5 +1,12 @@
 # Estado actual — Twogramms (piloto)
 
+## 2026-12-19 - Aviso de periodo e historial del coach
+- [C] Paquete evaluaciones-release-20261219 verificado con cinco rutas y reversión a la base. Cuatro blobs faltantes de la copia anterior recuperados únicamente en la verificación aislada, con coincidencia exacta de hash Git; el ejecutor utiliza esa copia completa. Sin commit, push ni despliegue.
+- [U] Redondeo uniforme y coincidencia de alimentos/cantidades cliente-coach confirmados tras publicación informada de 0753e8409584d726a688ee9b80dc2cf4dee8d223. La evaluación propuesta termina en fecha futura; se solicita explicar el bloqueo y mantener acceso al historial.
+- [C] Botón con motivo previo visible ES/EN para periodo futuro o anterior al primer cierre permitido; no envía preview inválido. Historial se lee independientemente, conserva apertura durante errores de preview y muestra estado vacío explícito. Se conserva fecha elegida al reintentar, sin modificar inicio confirmado ni registros.
+- [C] Cuatro pruebas nuevas aprobadas: futuro/historial ES-EN sin escrituras, error y reintento de periodo disponible, historial vacío/respuesta tardía, GET de historial sin periodTo. Sin suites generales ni cambios de backend/SQL/permisos.
+- [H] Paquete y validación remota pendientes, solo twogramms-preprod-test. Base/reversión 0753e8409584d726a688ee9b80dc2cf4dee8d223.
+
 ## 2026-12-19 - Redondeo uniforme Diario y Progreso
 - [C] Paquete redondeo-release-20261219 aislado y verificado: cinco rutas, hashes, parche, árbol reproducido en índice separado y ejecutor corto. Base/reversión 4c623299824743a41f8d963c481178854d79f7e9. Sin commit, push ni despliegue; índice original intacto.
 - [C] Diario deja de aplicar toFixed antes del formato visible de macros; usa la precisión original, como Progreso. Subtotales visuales suman snapshots sin redondear cada incorporación. Energía visible entera; macros con máximo un decimal. No cambia registros, datos del catálogo ni reglas nutricionales.

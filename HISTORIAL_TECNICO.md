@@ -1,5 +1,11 @@
 # Historial técnico — Twogramms
 
+## 2026-12-19 - Aviso de periodo e historial del coach
+- [C] Primer empaquetado falló write-tree por objeto de la base ausente en la copia local fuente. Recuperados cuatro blobs de los archivos de esa copia, solo tras comparar byte a byte mediante su identificador Git esperado; se escribieron exclusivamente en el repositorio de verificación. Segundo empaquetado reprodujo el árbol en índice alternativo y aprobó cinco rutas exactas. No se repitieron pruebas funcionales ni se alteró el índice original.
+- [C] La interfaz enviaba nextReviewOn futuro a preview y en el rechazo redibujaba la sección, cerrando details y mostrando un error genérico fuera de los controles. read/SQL review_state ya son independientes de la fecha; la restricción temporal corresponde a review_evidence.
+- [C] pilot-reviews.js añade motivo previo, estado de carga/reintento, conservación de fecha consultada y apertura del historial, texto de historial vacío y fecha de inicio en evento START. No cambia comandos de guardado, permisos ni SQL.
+- [C] Cuatro pruebas acotadas nuevas de review-period-feedback.test.cjs aprobadas al primer intento, con datos sintéticos, modelos de solo lectura y cero escrituras. Se verifica error/reintento y descarte después de limpiar sesión. No se reprodujo la sesión remota exacta de la captura.
+
 ## 2026-12-19 - Redondeo uniforme Diario y Progreso
 - [C] Paquete de cinco rutas comparado contra copia limpia de 4c62329. Aplicación del parche en índice alternativo reproduce el árbol; ejecutor en modo verificación aprobado. Preserva selector de fecha y macros por alimento. No se repitió la prueba aprobada para empaquetar.
 - [C] Cambio en dos líneas funcionales de pilot-diary-ui.js: evitar pre-redondeo toFixed de macros y redondeo por cada suma en subtotal visual. Reutiliza Intl existente para presentar datos sin alterar snapshots.

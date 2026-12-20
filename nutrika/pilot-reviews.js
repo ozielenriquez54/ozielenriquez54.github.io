@@ -13,13 +13,13 @@
   return {invalidate(){epoch++;},read:t=>request(t),preview:(t,d)=>request(t,null,d),save:c=>request(null,c)};
  }
  function mount(container,{model,role,onProposal,document:doc=root.document,i18n=root.PilotClientI18n,newId=()=>root.crypto.randomUUID(),today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}}){
-  let target=null,state=null,evidence=null,epoch=0,busy=false;
+  let target=null,state=null,evidence=null,epoch=0,busy=false,periodEnd=null,historyOpen=false;
   const t=(es,en)=>i18n?.getLang()==='en'?en:es;
   const n=(tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
   const btn=(text,fn)=>{const e=n('button',text);e.className='tg-btn';e.type='button';e.addEventListener('click',fn);return e;};
   const phaseName=p=>({REVERSE:'Reverse dieting',MAINTENANCE:t('Mantenimiento','Maintenance'),DEFICIT:t('Déficit','Deficit'),SURPLUS:t('Superávit','Surplus')}[p]??p);
   const decisionName=d=>({KEEP:t('Mantener objetivos','Keep targets'),CONTINUE:t('Continuar fase','Continue phase'),CLOSE:t('Cerrar fase','Close phase'),ADJUST:t('Registrar ajuste aprobado','Record approved adjustment')}[d]??d);
-  function clear(){epoch++;model.invalidate();state=null;evidence=null;busy=false;container.replaceChildren();container.inert=false;}
+  function clear(){epoch++;model.invalidate();state=null;evidence=null;busy=false;periodEnd=null;historyOpen=false;container.replaceChildren();container.inert=false;}
   async function refresh(){if(!target)return;clear();const ticket=epoch;container.append(n('p',t('Consultando fase y evaluaciones…','Loading phase and reviews…')));try{const s=await model.read(target);if(ticket===epoch){state=s;draw();}}catch{if(ticket===epoch)container.replaceChildren(n('p',t('No se pudo verificar la fase o el acceso.','Phase or access could not be verified.')),btn(t('Reintentar','Retry'),refresh));}}
   const field=(form,title,type,value)=>{const label=n('label',title),input=n('input');input.type=type;input.value=value??'';input.style.display='block';input.style.maxWidth='100%';label.append(input);form.append(label);return input;};
   function summary(parent,summary){const s=summary;parent.append(n('p',t('Cobertura del periodo: ','Period coverage: ')+s.weightDays+'/14 '+t('días con peso','days with weight')+' · '+s.habitsDays+'/14 '+t('con hábitos','with habits')+' · '+s.completeIntakeDays+'/14 '+t('con Diario cerrado','with completed Diary')));
@@ -30,7 +30,7 @@
   }
   async function save(command){
    if(busy)return;busy=true;container.inert=true;const ticket=epoch;
-   try{const s=await model.save({...target,...command,operationId:newId(),reviewed:true});if(ticket!==epoch)return;state=s;evidence=null;draw();}
+   try{const s=await model.save({...target,...command,operationId:newId(),reviewed:true});if(ticket!==epoch)return;state=s;evidence=null;periodEnd=null;draw();}
    catch{if(ticket===epoch){evidence=null;draw();container.append(n('p',t('No se pudo confirmar el guardado. Consulta el estado: pueden haber cambiado los registros, objetivos o permisos.','Saving could not be confirmed. Reload state: records, targets or permissions may have changed.')),btn(t('Consultar estado','Reload state'),refresh));}}
    finally{if(ticket===epoch)busy=false;container.inert=false;}
   }
@@ -59,13 +59,26 @@
      const saveButton=n('button',t('Confirmar inicio','Confirm start'));saveButton.type='submit';saveButton.className='tg-btn';form.append(saveButton);
      form.addEventListener('submit',e=>{e.preventDefault();if(!confirm.checked||form.reportValidity&&!form.reportValidity())return;return save({kind:'START',baseRevision:h?.revision??0,expectedTargetId:state.currentTargetId,phaseKind:phase.value,startedOn:start.value});});container.append(form);
     }else{
-     const controls=n('div'),end=field(controls,t('Evaluar los 14 días que terminan en','Review the 14 days ending on'),'date',h.nextReviewOn??today());end.max=today();
-     controls.append(btn(t('Consultar registros del periodo','Load period records'),async()=>{
-      if(busy)return;busy=true;const ticket=epoch;evidence=null;
-      try{const e=await model.preview(target,end.value);if(ticket===epoch){evidence=e;draw();}}
-      catch{if(ticket===epoch){draw();container.append(n('p',t('El periodo debe tener 14 días, comenzar desde el inicio confirmado y no solaparse con una evaluación previa ni incluir fechas futuras. Comprueba también tu acceso.','The period must cover 14 days, start on or after the confirmed phase start, and not overlap a previous review or include future dates. Also check your access.')));}}
-      finally{if(ticket===epoch)busy=false;}
-     }));container.append(controls);
+     const controls=n('div'),end=field(controls,t('Evaluar los 14 días que terminan en','Review the 14 days ending on'),'date',periodEnd??h.nextReviewOn??today());end.max=today();
+     const feedback=n('p');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+     const reason=()=>{
+      const value=end.value,parsed=new Date(value+'T00:00:00Z');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==value)return t('Elige una fecha válida para consultar el periodo.','Choose a valid date to load the period.');
+      if(value>today())return t('Todavía no se puede evaluar: el periodo termina el ','This review is not available yet: the period ends on ')+value+t('. Incluye días futuros. Podrás consultarlo a partir de esa fecha. El historial está disponible abajo.','. It includes future days. You can load it from that date. History is available below.');
+      if(h.nextReviewOn&&value<h.nextReviewOn)return t('La primera fecha disponible para este periodo de 14 días es ','The earliest available end date for this 14-day period is ')+h.nextReviewOn+t('. No cambies el inicio de la fase para adelantar la evaluación.','. Do not change the phase start to bring the review forward.');
+      return '';
+     };
+     feedback.textContent=reason();
+     end.addEventListener('change',()=>{if(busy)return;periodEnd=end.value;evidence=null;draw();});
+     const load=btn(t('Consultar registros del periodo','Load period records'),async()=>{
+      if(busy)return;
+      const unavailable=reason();if(unavailable){feedback.textContent=unavailable;return;}
+      busy=true;load.disabled=true;end.disabled=true;const ticket=epoch;evidence=null;periodEnd=end.value;
+      feedback.textContent=t('Consultando los registros del periodo…','Loading period records…');
+      try{const e=await model.preview(target,periodEnd);if(ticket===epoch){evidence=e;draw();}}
+      catch{if(ticket===epoch)feedback.textContent=t('No se pudo consultar el periodo. Reintenta; si continúa, vuelve a consultar la fase para verificar el acceso y las evaluaciones previas. El historial permanece disponible abajo.','The period could not be loaded. Retry; if it continues, reload the phase to check access and previous reviews. History remains available below.');}
+      finally{if(ticket===epoch){busy=false;load.disabled=false;end.disabled=false;}}
+     });controls.append(load,feedback);container.append(controls);
      if(evidence){
       const review=n('form');review.append(n('h3',evidence.periodFrom+' — '+evidence.periodTo));summary(review,evidence.summary);
       const details=n('details');details.append(n('summary',t('Ver registros revisados','View reviewed records')));
@@ -92,8 +105,10 @@
      }
     }
    }
-   const history=n('details');history.append(n('summary',t('Historial de fase y decisiones','Phase and decision history')));
-   for(const event of state.history){const item=n('article');item.append(n('h3',t('Versión ','Version ')+event.revision+' · '+(event.kind==='START'?phaseName(event.phaseKind):decisionName(event.decision))));if(event.periodFrom){item.append(n('p',event.periodFrom+' — '+event.periodTo),n('p',event.note));summary(item,event.summary);}item.append(n('p',t('Guardado: ','Recorded: ')+event.recordedAt));history.append(item);}container.append(history);
+   const history=n('details');history.open=historyOpen;history.addEventListener('toggle',()=>{historyOpen=history.open;});history.append(n('summary',t('Historial de fase y decisiones','Phase and decision history')));
+   const events=state.history??[];
+   if(!events.length)history.append(n('p',t('Todavía no hay eventos de fase ni evaluaciones guardadas.','No phase events or reviews have been saved yet.')));
+   for(const event of events){const item=n('article');item.append(n('h3',t('Versión ','Version ')+event.revision+' · '+(event.kind==='START'?phaseName(event.phaseKind):decisionName(event.decision))));if(event.kind==='START'&&event.startedOn)item.append(n('p',t('Inicio confirmado: ','Confirmed start: ')+event.startedOn));if(event.periodFrom){item.append(n('p',event.periodFrom+' — '+event.periodTo),n('p',event.note));summary(item,event.summary);}item.append(n('p',t('Guardado: ','Recorded: ')+event.recordedAt));history.append(item);}container.append(history);
   }
   root.PilotClientShell?.onLanguageChange(()=>{evidence=null;draw();});
   return {show(t){target={gymId:t.gymId,clientId:t.clientId};return refresh();},refresh,clear};
