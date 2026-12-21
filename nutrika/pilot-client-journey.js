@@ -56,7 +56,7 @@
   }
   function resetViews(){measures?.scope(null,null);scope++;release();for(const ui of uis)ui.clear();for(const m of models)m.invalidate();}
   function clear(){active=false;epoch++;targets.invalidate();current=null;actor=null;choices=[];resetViews();host.replaceChildren();}
-  function suspend(){root.PilotBarcode?.cancel();checking=true;active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();}
+  function suspend(){root.PilotBarcode?.pause();checking=true;active=false;epoch++;profile.suspend?.();inventory?.suspend?.();targets.invalidate();}
   function sessionChanged(userId){if(!userId||actor!==userId)clear();else suspend();}
   function chrome(){
    host.replaceChildren();if(!active)return;

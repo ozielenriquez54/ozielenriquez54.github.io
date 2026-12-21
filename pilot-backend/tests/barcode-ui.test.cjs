@@ -50,3 +50,27 @@ test('existing inventory form imports reviewed barcode data and only creates on 
   await find(root,n=>n.tagName==='form')[0].emit('submit');assert.equal(writes.length,1);assert.equal(writes[0].food.barcode,'12345678');assert.equal(writes[0].food.referenceUnit,'ml');assert.equal(Number(writes[0].food.proteinG),20);assert.equal(writes[0].gymId,'g');assert.equal(writes[0].clientId,'c');
  }
 });
+
+test('reviewed barcode remains transferable after visibility pause and same-user revalidation',async()=>{
+ for(const lang of ['es','en']){
+ const events={},doc=dom();doc.addEventListener=(type,fn)=>{events[type]=fn;};
+ const {ctx,host}=setup({document:doc});const drafts=[];
+ const ui=ctx.PilotBarcode.mount(host,{document:doc,lang:()=>lang,lookup:async()=>({status:'FOUND',draft:{barcode:'12345678',displayName:'Synthetic',referenceQuantity:100,kcal:589,proteinG:24,carbsG:21,fatG:49}}),onDraft:d=>drafts.push(d),onExisting:()=>{}});
+ await ui.searchCode('12345678');find(host,n=>n.type==='checkbox')[0].checked=true;find(host,n=>n.tagName==='select')[0].value='g';
+ doc.hidden=true;events.visibilitychange();doc.hidden=false;events.visibilitychange();
+ if(ctx.PilotBarcode.pause)ctx.PilotBarcode.pause();
+ await find(host,n=>n.tagName==='button'&&/Usar datos|Use data/.test(n.textContent))[0].emit('click');
+ assert.equal(drafts.length,1);assert.equal(drafts[0].referenceUnit,'g');assert.equal(drafts[0].proteinG,24);
+ }
+});
+
+test('paused barcode still rejects changed scope, cancelled drafts and late requests',async()=>{
+ const {doc,ctx,host}=setup();let allowed=true,resolve;const drafts=[];
+ const ui=ctx.PilotBarcode.mount(host,{document:doc,isCurrent:()=>allowed,lookup:async()=>({status:'FOUND',draft:{barcode:'12345678',displayName:'Synthetic'}}),onDraft:d=>drafts.push(d),onExisting:()=>{}});
+ await ui.searchCode('12345678');find(host,n=>n.type==='checkbox')[0].checked=true;find(host,n=>n.tagName==='select')[0].value='g';
+ const use=find(host,n=>n.tagName==='button'&&/Usar datos/.test(n.textContent))[0];ctx.PilotBarcode.pause();allowed=false;await use.emit('click');assert.equal(drafts.length,0);assert.match(host.textContent,/Verificando sesión/);
+ allowed=true;ctx.PilotBarcode.cancel();await use.emit('click');assert.equal(drafts.length,0);assert.equal(find(host,n=>n.tagName==='select').length,0);
+ const next=doc.createElement('section');const pendingUI=ctx.PilotBarcode.mount(next,{document:doc,lookup:()=>new Promise(r=>resolve=r),onDraft:d=>drafts.push(d),onExisting:()=>{}});
+ const pending=pendingUI.searchCode('12345678');ctx.PilotBarcode.pause();resolve({status:'FOUND',draft:{displayName:'Stale product'}});await pending;
+ assert.doesNotMatch(next.textContent,/Stale product/);assert.equal(drafts.length,0);
+});

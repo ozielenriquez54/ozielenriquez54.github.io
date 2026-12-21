@@ -1,5 +1,20 @@
 # Historial técnico — Twogramms
 
+## Paquete de corrección del traslado de código de barras
+- [U] Solicitado paquete exclusivo del piloto, comando PowerShell y SHA exacto para Render después de publicar.
+- [C] Base/reversión local confirmada a143d68ebc6a1d1109515eeb185c974edf8adc4f. Paquete barras-fix-release aislado con siete rutas: lector, pausa en inventario/composición, dos regresiones en test existente y tres entradas de continuidad. Diff contra base revisado; parche reproduce el árbol en índice separado. Se reutilizan las pruebas aprobadas sin repetirlas.
+- [C] Ejecutor hace commit/push solo al ejecutarlo con --publicar; no despliega. Tras confirmar el remoto imprime SHA_PARA_RENDER y guarda resultado-publicacion.json para recuperar el SHA sin pedirlo de nuevo. Mantener Auto-Deploy Off, arranque nutricional y destino exclusivo twogramms-preprod-test. Sin commit, push ni despliegue durante preparación.
+- [H] SHA nuevo pendiente del commit; no confundirlo con la base de reversión. Pendiente prueba física en iPhone después de publicación. Reversión conserva alimentos e históricos.
+
+
+## Corrección local del traslado de producto escaneado
+- [U] Captura del Diario en iPhone: producto y macros reconocidos; confirmación marcada, unidad aún sin elegir en esa captura. Tras indicarle elegir unidad y usar datos, el usuario informa que no se llenan los campos.
+- [C] Reproducción local: visibilitychange a oculto y cancelación durante revalidación incrementaban epoch; la vista previa seguía visible pero su botón retornaba silenciosamente por ticket vencido. Nueva prueba ES/EN falló antes del cambio (0 traslados en lugar de 1) y pasó después. No se comprobó el evento exacto del dispositivo remoto.
+- [C] pilot-barcode.js separa pausa de cancelación: pausa apaga cámara y descarta consultas pendientes, conserva resultados ya recibidos; aplicar exige ámbito actual y nodo conectado. Cancelar borra la vista previa y anula acciones; ámbito inválido muestra aviso. Inventario y composición usan pausa durante revalidación; cambiar ámbito/cerrar conserva cancelación.
+- [C] Dos pruebas específicas nuevas aprobadas: traslado tras pausa ES/EN, rechazo por ámbito cambiado/cancelación/respuesta tardía. Repetida solo la prueba de cámara afectada por el cambio, aprobada. Sin escrituras remotas, modificaciones de macros, historial o publicación.
+- [H] Pendiente paquete y comprobación real del botón después de publicar; no atribuir todavía todo el incidente remoto al mecanismo reproducido.
+
+
 ## 2026-12-20 - Paquete aislado de código de barras
 - [U] Solicitado paquete y comando PowerShell para publicar exclusivamente al piloto y probar después desde celular.
 - [C] barras-release-20261220 contiene manifiesto de 19 rutas con hashes, parche, base completa aislada y ejecutor reutilizado. Base/reversión 94c663a3fd966878bb74ac847fcb1aed2dd5a47b. Aplicación a índice alternativo reproduce el árbol; ejecutor local y sintaxis del test empaquetado verificados. Sin repetir las ocho pruebas aprobadas.

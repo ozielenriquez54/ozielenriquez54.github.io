@@ -69,7 +69,7 @@
   const key=f=>f.foodId+'@'+f.revision;
   let restoreFocus=null,checkAfterWrite=false,confirmedRemoval=null;
   function suspend(){
-   root.PilotBarcode?.cancel();
+   root.PilotBarcode?.pause();
    if(!suspended&&container.contains?.(doc.activeElement))restoreFocus=doc.activeElement;
    epoch++;model.invalidate();suspended=true;container.inert=true;
    if(busy){interrupted=true;checkAfterWrite=true;}

@@ -2,30 +2,33 @@
  'use strict';
  // Extracted/adapted from the scanner in Nutrika index.html (html5-qrcode 2.3.8).
  let active=null,sequence=0;
- function cancel(){active?.();active=null;}
+ function cancel(){active?.stop();active=null;}
+ function pause(){active?.pause();}
  function mount(host,{lookup,onDraft,onExisting,isCurrent=()=>true,document:doc=root.document,lang=()=>root.PilotClientI18n?.getLang()??'es'}){
   const t=(es,en)=>lang()==='en'?en:es,n=(tag,text)=>{const e=doc.createElement(tag);if(text)e.textContent=text;return e;};
   const code=n('input'),status=n('p'),reader=n('div'),preview=n('div');
   code.type='text';code.inputMode='numeric';code.maxLength=14;code.autocomplete='off';code.setAttribute('aria-label',t('Código de barras','Barcode'));
   code.placeholder=t('Código de barras del empaque','Package barcode');status.setAttribute('role','status');reader.id='pilot-barcode-reader-'+(++sequence);reader.style.maxWidth='360px';
   const button=(label,fn)=>{const e=n('button',label);e.type='button';e.className='tg-btn';e.addEventListener('click',fn);return e;};
-  let epoch=0,scanner=null,starting=null,observer=null;
+  let epoch=0,scanner=null,starting=null,observer=null,reviewedTicket=null;
   const current=ticket=>ticket===epoch&&isCurrent()&&host.isConnected!==false;
   function stopCamera(){const old=scanner,promise=starting;scanner=null;starting=null;if(old)void Promise.resolve(promise).catch(()=>{}).then(()=>old.stop()).catch(()=>{}).then(()=>old.clear()).catch(()=>{});}
-  function stop(){epoch++;stopCamera();observer?.disconnect();observer=null;scan.disabled=false;search.disabled=false;}
-  function watch(){cancel();active=stop;if(root.MutationObserver){observer=new root.MutationObserver(()=>{if(host.isConnected===false)stop();});observer.observe(doc.body,{childList:true,subtree:true});}}
+  function pauseWork(){epoch++;stopCamera();scan.disabled=false;search.disabled=false;}
+  function stop(){pauseWork();reviewedTicket=null;preview.replaceChildren();observer?.disconnect();observer=null;}
+  function available(ticket){if(reviewedTicket===ticket&&isCurrent()&&host.isConnected!==false)return true;status.textContent=t('Verificando sesión o resultado vencido. Reintenta; si continúa, pulsa Buscar código.','Session verification or expired result. Retry; if it continues, press Find barcode.');return false;}
+  function watch(){cancel();active={stop,pause:pauseWork};if(root.MutationObserver){observer=new root.MutationObserver(()=>{if(host.isConnected===false)stop();});observer.observe(doc.body,{childList:true,subtree:true});}}
   async function searchCode(value){
    if(!/^(?:\d{8}|\d{12,14})$/.test(value)){status.textContent=t('Escribe 8, 12, 13 o 14 dígitos del empaque.','Enter 8, 12, 13 or 14 package digits.');return;}
    watch();const ticket=++epoch;stopCamera();code.value=value;search.disabled=true;preview.replaceChildren();
    status.textContent=t('Consultando producto…','Looking up product…');
-   try{const result=await lookup(value);if(!current(ticket))return;
+   try{const result=await lookup(value);if(!current(ticket))return;reviewedTicket=ticket;
     if(result.status==='SAVED'){
      status.textContent=t('Este código ya está guardado. Elige el alimento:','This code is already saved. Choose the food:');
-     for(const food of result.foods)preview.append(button(food.displayName,()=>{if(current(ticket)){stop();onExisting(food);}}));return;
+     for(const food of result.foods)preview.append(button(food.displayName,()=>{if(available(ticket)){stop();onExisting(food);}}));return;
     }
     if(result.status!=='FOUND'){
      status.textContent=result.status==='NOT_FOUND'?t('Producto no encontrado. Captura los datos de la etiqueta en el formulario.','Product not found. Enter the label data in the form.'):t('Consulta no disponible. Reintenta o captura la etiqueta manualmente.','Lookup unavailable. Retry or enter the label manually.');
-     preview.append(button(t('Capturar etiqueta para este código','Enter label for this code'),()=>{if(current(ticket)){onDraft({barcode:value,sourceKind:'LABEL',sourceReference:'Barcode '+value});stop();}}));return;
+     preview.append(button(t('Capturar etiqueta para este código','Enter label for this code'),()=>{if(available(ticket)){onDraft({barcode:value,sourceKind:'LABEL',sourceReference:'Barcode '+value});stop();}}));return;
     }
     const draft=result.draft,unit=n('select'),check=n('input'),label=n('label'),link=n('a');
     for(const [value,text] of [['',t('Confirma la base de la etiqueta','Confirm the label basis')],['g','100 g'],['ml','100 ml']]){const o=n('option',text);o.value=value;unit.append(o);}unit.value='';
@@ -34,7 +37,7 @@
     link.href=draft.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open Food Facts · ODbL';
     preview.append(n('strong',draft.displayName||t('Sin nombre','Unnamed product')),link);
     for(const [k,caption] of [['kcal','kcal'],['proteinG',t('Proteínas (g)','Protein (g)')],['carbsG',t('Carbohidratos (g)','Carbs (g)')],['fatG',t('Grasas (g)','Fat (g)')]])preview.append(n('p',caption+': '+(draft[k]??t('Falta en la fuente','Missing in source'))));
-    preview.append(unit,label,button(t('Usar datos en el formulario','Use data in form'),()=>{if(!current(ticket))return;if(!check.checked||!['g','ml'].includes(unit.value)){status.textContent=t('Confirma la unidad y la revisión del empaque.','Confirm the unit and package review.');return;}const {sourceUrl,...food}=draft;onDraft({...food,referenceUnit:unit.value});stop();status.textContent=t('Completa o corrige los datos y guarda el alimento. Aún no se registró consumo.','Complete or correct the data and save the food. No intake has been logged.');}));
+    preview.append(unit,label,button(t('Usar datos en el formulario','Use data in form'),()=>{if(!available(ticket))return;if(!check.checked||!['g','ml'].includes(unit.value)){status.textContent=t('Confirma la unidad y la revisión del empaque.','Confirm the unit and package review.');return;}const {sourceUrl,...food}=draft;onDraft({...food,referenceUnit:unit.value});stop();status.textContent=t('Completa o corrige los datos y guarda el alimento. Aún no se registró consumo.','Complete or correct the data and save the food. No intake has been logged.');}));
     status.textContent=t('Valores por 100 g o 100 ml: verifica cuál corresponde a la etiqueta. Los faltantes quedan vacíos.','Values per 100 g or 100 ml: check which matches the label. Missing values remain blank.');
    }catch{if(current(ticket))status.textContent=t('No se pudo consultar. Puedes capturar la etiqueta manualmente.','Lookup failed. You can enter the label manually.');}
    finally{if(current(ticket))search.disabled=false;}
@@ -56,6 +59,6 @@
   return {stop,searchCode};
  }
  root.addEventListener?.('pagehide',cancel);
- root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)cancel();});
- const api={mount,cancel};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotBarcode=api;
+ root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)pause();});
+ const api={mount,cancel,pause};if(typeof module==='object'&&module.exports)module.exports=api;else root.PilotBarcode=api;
 })(globalThis);
