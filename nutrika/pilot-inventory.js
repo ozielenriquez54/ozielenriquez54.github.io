@@ -213,16 +213,17 @@
    for(const [k,label] of [['kcal','kcal'],['proteinG',t('Proteínas (g)','Protein (g)')],['carbsG',t('Carbohidratos (g)','Carbs (g)')],['fatG',t('Grasas (g)','Fat (g)')]])field(k,label,'number');
    const update=()=>{const unweighed=fields.profile.value==='VEGETABLE_ZERO';qty.disabled=fields.referenceUnit.disabled=unweighed;for(const k of ['referenceQuantity','referenceUnit','kcal','proteinG','carbsG','fatG'])fields[k].required=!unweighed;fields.sourceReference.required=fields.sourceKind.value==='MANUAL';};
    fields.profile.addEventListener('change',update);fields.sourceKind.addEventListener('change',update);
-   form.append(node('p',t('Copia los valores para la cantidad de referencia. No inventes datos: se guardarán como pendientes de validar. Crear el alimento no registra consumo.','Copy values for the reference quantity. Do not invent data: they remain pending validation. Creating a food does not log consumption.')));
-   const barcodeHost=node('section'),scope={...target};
+   form.append(node('p',t('Copia los valores para la cantidad de referencia. Comprueba que coincidan con la etiqueta o fuente. Crear el alimento no registra consumo.','Copy values for the reference quantity. Check that they match the label or source. Creating a food does not log consumption.')));
+   const barcodeHost=node('section'),labelHost=node('section'),scope={...target};
+   const labelFields=root.PilotBarcode?.labelFields(labelHost,{document:doc,lang:()=>i18n?.getLang()??'es'});form.append(labelHost);
    if(root.PilotBarcode&&model.lookupBarcode)root.PilotBarcode.mount(barcodeHost,{document:doc,lang:()=>i18n?.getLang()??'es',lookup:code=>model.lookupBarcode(scope,code),isCurrent:()=>!suspended&&target?.gymId===scope.gymId&&target?.clientId===scope.clientId,
-    onExisting:food=>{query=food.displayName;view='catalog';draw();},onDraft:draft=>{importedBarcode=draft.barcode;details.open=true;for(const [k,input] of Object.entries(fields))if(Object.hasOwn(draft,k))input.value=draft[k]??'';if(draft.referenceUnit)reference?.load(draft.referenceQuantity,draft.referenceUnit);update();}});
+    onExisting:food=>{query=food.displayName;view='catalog';draw();},onDraft:draft=>{importedBarcode=draft.barcode;labelFields?.load(draft);details.open=true;for(const [k,input] of Object.entries(fields))if(Object.hasOwn(draft,k))input.value=draft[k]??'';if(draft.referenceUnit)reference?.load(draft.referenceQuantity,draft.referenceUnit);update();}});
    details.addEventListener('toggle',()=>{if(!details.open)root.PilotBarcode?.cancel();});
    details.append(barcodeHost);
    const save=node('button',t('Crear alimento personal','Create personal food'));save.type='submit';form.append(save);
    form.addEventListener('submit',async event=>{event.preventDefault();if(busy||suspended||!state||form.reportValidity&&!form.reportValidity())return;const ticket=++epoch;busy=true;container.inert=true;
     const food=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value]));
-    if(importedBarcode)food.barcode=importedBarcode;
+    if(importedBarcode)Object.assign(food,{barcode:importedBarcode},labelFields?.read());
     if(reference)Object.assign(food,food.profile==='VEGETABLE_ZERO'?{referenceQuantity:'',referenceUnit:''}:reference());
     try{await model.createFood({...target,food});if(ticket===epoch){onChanged();busy=false;form.reset?.();reference?.reset();update();await refresh();}}catch{if(ticket===epoch)error();}finally{if(ticket===epoch){busy=false;container.inert=false;}}
    });details.append(form);return details;

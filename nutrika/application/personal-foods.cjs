@@ -3,7 +3,7 @@ const {foodRevision,preparationEligibility}=require('../domain/catalog/food.cjs'
 const {normalizeName}=require('../domain/catalog/catalog.cjs');
 const {requireValue,number}=require('../domain/values.cjs');
 
-const FIELDS=['barcode','displayName','referenceQuantity','referenceUnit','kcal','proteinG','carbsG','fatG','sourceKind','sourceReference','profile'];
+const FIELDS=['barcode','brand','shareLabel','displayName','referenceQuantity','referenceUnit','kcal','proteinG','carbsG','fatG','sourceKind','sourceReference','profile'];
 function duplicateKey(name){return normalizeName(name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
 // Decimal form controls may submit strings. Never coerce containers, booleans or blanks.
 function decimal(value,label,max,{positive=false}={}){
@@ -20,6 +20,9 @@ function buildPersonalFood(input,{actorId,foodId,at}){
   requireValue(duplicateKey(input.displayName).length>=2,'INVALID_FOOD_NAME');
   if(input.sourceKind==='MANUAL')requireValue(typeof input.sourceReference==='string'&&input.sourceReference.trim().length>=2&&input.sourceReference.trim().length<=300,'FOOD_SOURCE_NOTE_REQUIRED');
   requireValue(input.barcode===undefined||typeof input.barcode==='string'&&/^(?:\d{8}|\d{12,14})$/.test(input.barcode),'INVALID_BARCODE');
+  requireValue(input.brand===undefined||typeof input.brand==='string'&&input.brand.length<=100,'INVALID_BRAND');
+  requireValue(input.shareLabel===undefined||typeof input.shareLabel==='boolean','INVALID_SHARE_LABEL');
+  if(input.shareLabel)requireValue(input.barcode&&input.brand?.trim()&&input.sourceKind==='LABEL'&&input.profile==='AS_SOLD','LABEL_PRODUCT_REQUIRED');
   const vegetable=input.profile==='VEGETABLE_ZERO';
   requireValue(vegetable||['COOKED_PROTEIN','DRY','AS_SOLD'].includes(input.profile),'INVALID_FOOD_PROFILE');
   let category='OTHER',preparationState='AS_SOLD',weighingBasis='AS_SOLD',accountingPolicy={id:'STANDARD',version:1};
@@ -45,7 +48,7 @@ function buildPersonalFood(input,{actorId,foodId,at}){
   }
   const displayName=input.displayName.trim().replace(/\s+/g,' '),canonicalName=displayName;
   const sourceKind=input.sourceKind,sourceReference=(input.sourceReference??'').trim().slice(0,300);
-  const food=foodRevision({foodId,canonicalName,displayName,brand:null,barcodes:input.barcode?[input.barcode]:[],category,composition:'SINGLE_INGREDIENT',
+  const food=foodRevision({foodId,canonicalName,displayName,brand:input.brand?.trim()||null,barcodes:input.barcode?[input.barcode]:[],category,composition:'SINGLE_INGREDIENT',
     source:{type:'MANUAL',provenance:{kind:sourceKind,reference:sourceReference||null}},contributionStatus:'USER_CONTRIBUTED',
     validationStatus:'PENDING_VALIDATION',active:true,nutritionBasis:'PER_REFERENCE_QUANTITY',referenceQuantity:refQty,referenceUnit,
     ...nutrients,preparationState,weighingBasis,accountingPolicy,equivalences:[],createdBy:actorId,createdAt:at,

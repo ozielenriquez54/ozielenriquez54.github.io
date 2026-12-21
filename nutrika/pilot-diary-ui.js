@@ -294,17 +294,18 @@
         createMessage.textContent=veg?t('diary.personalVegetable'):'';};
       profile.addEventListener('change',syncProfile);syncProfile();createButton.type='submit';
       const refRow=node('div',undefined,'tg-personal-ref');refRow.append(referenceQuantity,referenceUnit);
-      const barcodeHost=node('section');
+      const barcodeHost=node('section'),labelHost=node('section');
+      const labelFields=root.PilotBarcode?.labelFields(labelHost,{document:doc,lang:()=>lang().getLang?.()??'es'});
       if(root.PilotBarcode&&model.lookupBarcode)root.PilotBarcode.mount(barcodeHost,{document:doc,lang:()=>lang().getLang?.()??'es',lookup:code=>model.lookupBarcode(s.target,code),isCurrent:()=>s===state,
-       onExisting:food=>openAdd(currentMeal(),food.foodId),onDraft:draft=>{importedBarcode=draft.barcode;details.open=true;
+       onExisting:food=>openAdd(currentMeal(),food.foodId),onDraft:draft=>{importedBarcode=draft.barcode;labelFields?.load(draft);details.open=true;
         const fields={displayName:name,profile,referenceQuantity,referenceUnit,sourceKind,sourceReference,...macroInputs};
         for(const [k,input] of Object.entries(fields))if(Object.hasOwn(draft,k))input.value=draft[k]??'';
         if(draft.referenceUnit)reference?.load(draft.referenceQuantity,draft.referenceUnit);syncProfile();
        }});
       details.addEventListener('toggle',()=>{if(!details.open)root.PilotBarcode?.cancel();});
-      form.append(barcodeHost,name,profile,refRow,macroBox,help,sourceKind,sourceReference,createButton,createMessage);details.append(summaryEl,form);
+      form.append(barcodeHost,name,profile,refRow,macroBox,help,sourceKind,sourceReference,labelHost,createButton,createMessage);details.append(summaryEl,form);
       form.addEventListener('submit',async event=>{event.preventDefault();if(s!==state||createButton.disabled)return;createButton.disabled=true;
-        const draft={...(importedBarcode?{barcode:importedBarcode}:{}),displayName:name.value,profile:profile.value,referenceQuantity:referenceQuantity.value,referenceUnit:referenceUnit.value,sourceKind:sourceKind.value,sourceReference:sourceReference.value,
+        const draft={...(importedBarcode?{barcode:importedBarcode,...labelFields?.read()}:{}),displayName:name.value,profile:profile.value,referenceQuantity:referenceQuantity.value,referenceUnit:referenceUnit.value,sourceKind:sourceKind.value,sourceReference:sourceReference.value,
           ...Object.fromEntries(Object.entries(macroInputs).map(([k,v])=>[k,v.value]))};
         if(reference)Object.assign(draft,draft.profile==='VEGETABLE_ZERO'?{referenceQuantity:'',referenceUnit:''}:reference());
         try{const created=await model.createFood(s.target,draft);if(s===state){const meal=currentMeal();await show(s.target,s.date);if(state)openAdd(meal,created.foodId);}}

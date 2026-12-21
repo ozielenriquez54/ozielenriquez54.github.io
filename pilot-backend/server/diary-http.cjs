@@ -17,7 +17,7 @@ async function handleDiary(req,res,service,approvedOrigin,barcodeLookup=require(
       if(!require('./barcode-lookup.cjs').validCode(code))throw new Error('INVALID_BARCODE');
       await service.read(token,target,new Date().toISOString().slice(0,10));
       const foods=await service.foods(token,target),matches=foods.filter(f=>(f.barcodes??[]).some(c=>c.replace(/^0+/,'')===code.replace(/^0+/,'')));
-      value=matches.length?{status:'SAVED',foods:matches}:await barcodeLookup(code);
+      value=matches.length?{status:'SAVED',foods:matches}:(await service.lookupLabel?.(token,target,code))??await barcodeLookup(code);
     }
     else if(route.endsWith('/save')&&writing){if(keys.length)throw new Error();value=await service.save(token,await readJsonBody(req));}
     else if(route.endsWith('/personal-foods')&&writing){if(keys.length)throw new Error();value=await service.createFood(token,await readJsonBody(req));}

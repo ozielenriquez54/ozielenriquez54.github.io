@@ -12,6 +12,7 @@ function createPilotDiary({store,resolveFood,newId,now,personalFoods=null,listSh
     return copy;
   }
   return {
+    lookupLabel(session,target,code){return personalFoods?.lookupLabel?.(session,target,code)??null;},
     async foods(session,target){
       const shared=await listSharedFoods();
       return [...shared,...(personalFoods?await personalFoods.list(session,target):[])];

@@ -7,7 +7,7 @@ function productDraft(product,code){
  const kcal=number(n['energy-kcal_100g'])??(number(n['energy-kj_100g'])===null?null:number(n['energy-kj_100g'])/4.184);
  const text=v=>typeof v==='string'?v.trim():'';
  return {barcode:code,displayName:[text(product.product_name_es)||text(product.product_name)||text(product.product_name_en),text(product.brands)].filter(Boolean).join(' — ').slice(0,100),
-  profile:'AS_SOLD',referenceQuantity:100,referenceUnit:null,kcal,proteinG:number(n.proteins_100g),carbsG:number(n.carbohydrates_100g),fatG:number(n.fat_100g),
+  brand:text(product.brands).slice(0,100),profile:'AS_SOLD',referenceQuantity:100,referenceUnit:null,kcal,proteinG:number(n.proteins_100g),carbsG:number(n.carbohydrates_100g),fatG:number(n.fat_100g),
   sourceKind:'MANUAL',sourceReference:'Open Food Facts https://world.openfoodfacts.org/product/'+code,
   sourceUrl:'https://world.openfoodfacts.org/product/'+code};
 }

@@ -24,8 +24,18 @@ function createPersonalFoodService({transaction,verifySession,catalog,newId=rand
     requireValue(typeof name==='string','INVALID_FOOD_NAME');
     requireValue(!sharedFoods().some(f=>duplicateKey(f.canonicalName)===duplicateKey(name)),'SHARED_FOOD_ALREADY_EXISTS');
     const food=buildPersonalFood(input,{actorId:a,foodId:newId(),at:now()});
-    return transaction(async tx=>(await tx.query('select pilot_private.personal_food_create($1,$2,$3,$4,$5,$6::jsonb) value',
-      [a,target.gymId,target.clientId,food.foodId,duplicateKey(food.canonicalName),JSON.stringify(food)])).rows[0].value);
+    return transaction(async tx=>{
+      const created=(await tx.query('select pilot_private.personal_food_create($1,$2,$3,$4,$5,$6::jsonb) value',
+        [a,target.gymId,target.clientId,food.foodId,duplicateKey(food.canonicalName),JSON.stringify(food)])).rows[0].value;
+      if(input.shareLabel===true)await tx.query('select pilot_private.label_product_publish($1,$2,$3,$4)',[a,target.gymId,target.clientId,food.foodId]);
+      return created;
+    });
+  }
+  async function lookupLabel(token,target,code){
+    requireValue(require('./barcode-lookup.cjs').validCode(code),'INVALID_BARCODE');
+    const a=await actor(token,target);
+    const drafts=await transaction(async tx=>(await tx.query('select pilot_private.label_product_lookup($1,$2,$3,$4) value',[a,target.gymId,target.clientId,code])).rows[0].value);
+    return drafts.length===1?{status:'FOUND',draft:drafts[0]}:drafts.length?{status:'LABEL_VARIANTS',drafts}:null;
   }
   async function resolveActor(a,target,foodId){
     requireValue(UUID.test(a??'')&&UUID.test(target?.gymId??'')&&UUID.test(target?.clientId??'')&&UUID.test(foodId??''),'AUTH_OR_TARGET_REJECTED');
@@ -34,6 +44,6 @@ function createPersonalFoodService({transaction,verifySession,catalog,newId=rand
       [a,target.gymId,target.clientId,foodId])).rows[0].value);
   }
   async function resolve(token,target,foodId){return resolveActor(await actor(token,target),target,foodId);}
-  return {list,create,resolve,resolveActor};
+  return {list,create,resolve,resolveActor,lookupLabel};
 }
 module.exports={createPersonalFoodService};
