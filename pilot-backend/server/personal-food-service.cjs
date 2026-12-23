@@ -37,6 +37,14 @@ function createPersonalFoodService({transaction,verifySession,catalog,newId=rand
     const drafts=await transaction(async tx=>(await tx.query('select pilot_private.label_product_lookup($1,$2,$3,$4) value',[a,target.gymId,target.clientId,code])).rows[0].value);
     return drafts.length===1?{status:'FOUND',draft:drafts[0]}:drafts.length?{status:'LABEL_VARIANTS',drafts}:null;
   }
+  async function searchLabels(token,target,query){
+    requireValue(typeof query==='string'&&query.length<=80,'INVALID_LABEL_SEARCH');
+    const terms=require('../../nutrika/pilot-product-search.js').terms(query);
+    requireValue(terms.length>0,'INVALID_LABEL_SEARCH');
+    const a=await actor(token,target);
+    const rows=await transaction(async tx=>(await tx.query('select pilot_private.label_product_search($1,$2,$3,$4::text[]) value',[a,target.gymId,target.clientId,terms])).rows[0].value);
+    return {items:rows.slice(0,20),hasMore:rows.length>20};
+  }
   async function resolveActor(a,target,foodId){
     requireValue(UUID.test(a??'')&&UUID.test(target?.gymId??'')&&UUID.test(target?.clientId??'')&&UUID.test(foodId??''),'AUTH_OR_TARGET_REJECTED');
     const shared=sharedFoods().find(f=>f.foodId===foodId);if(shared)return shared;
@@ -44,6 +52,6 @@ function createPersonalFoodService({transaction,verifySession,catalog,newId=rand
       [a,target.gymId,target.clientId,foodId])).rows[0].value);
   }
   async function resolve(token,target,foodId){return resolveActor(await actor(token,target),target,foodId);}
-  return {list,create,resolve,resolveActor,lookupLabel};
+  return {list,create,resolve,resolveActor,lookupLabel,searchLabels};
 }
 module.exports={createPersonalFoodService};

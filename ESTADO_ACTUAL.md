@@ -1,5 +1,25 @@
 # Estado actual — Twogramms (piloto)
 
+## Paquete de búsqueda de etiquetas y activación autorizada
+- [C] Paquete aislado de 20 rutas sobre a37731f22bdee4673f916f6b18006541cdb8dac9, también referencia de reversión. Parche aplicado a índice temporal con árbol idéntico; manifiesto con hashes, validación local del publicador y sintaxis PowerShell aprobados. Excluye vista sintética local y diagnósticos ajenos. Solo twogramms-preprod-test, Auto-Deploy Off y arranque nutricional existente. Comando en publicar-busqueda-etiquetas.ps1; imprime SHA_PARA_RENDER después de confirmar push.
+- [U] Autorizada la nueva consulta únicamente en la base del piloto. Solicitados paquete, comando PowerShell y SHA exacto posterior para Render; sustituye el pendiente de autorización anterior.
+- [C] Activador acotado a la función de búsqueda, con conexión al proyecto piloto por TLS verificado, contraseña privada por stdin y comprobación de identidad, definición y permisos antes de confirmar. Reanuda solo si coincide exactamente; no reemplaza funciones alteradas ni cambia productos.
+- [C] Tres pruebas nuevas del activador aprobadas: instalación y reanudación con productos intactos, rechazo de otro proyecto y rechazo de función alterada. Se reutilizan los ocho casos funcionales anteriores sin repetirlos.
+- [C] Intentos de preparación: Python del sistema no disponible, sustituido por Node. El primer fixture generado perdió un delimitador SQL por sustitución de texto; corregido el fixture, las tres pruebas aprobaron.
+- [H] Activación remota pendiente de contraseña privada al ejecutar el comando. Commit, push, SHA nuevo y despliegue aún pendientes; no se modificó la base remota en esta sesión.
+
+
+
+## Búsqueda de etiquetas por nombre y marca — implementación local
+- [U] Solicitada búsqueda por nombre/marca en Diario y Mis alimentos, ES/EN, incluyendo maple syrup y miel de maple sin código. Usuario informó Live del paquete de etiquetas y recuperación entre cuentas por código.
+- [C] Copia de publicación local confirma base a37731f22bdee4673f916f6b18006541cdb8dac9. Integrada ruta autenticada de búsqueda con consultas parametrizadas a la tabla de etiquetas, límite de 20 resultados más indicador de resultados adicionales. Normaliza mayúsculas/acentos y usa equivalencias explícitas de maple y crema de cacahuate; no traduce arbitrariamente nombres comerciales ni modifica nutrición.
+- [C] Un componente compartido conecta el campo existente de ambos módulos con resultados de nombre/marca. Elegir completa el formulario existente; guardar sigue siendo explícito. Recupera copia propia solo cuando coinciden código, marca, porción y macros. Se conservan fuente, atribución y variantes; buscar no crea alimentos ni consumos. Resultados tardíos o de otro usuario/ámbito se descartan, con reintento y actualización limitada a su sección.
+- [C] Ocho casos nuevos aprobados: tres de integración PGlite (idiomas/nombre/marca/privacidad/sin escrituras; HTTP/ámbito/consultas inválidas; límites/variantes/copia propia) y cinco de UI/modelos/HTTP local (formularios ES/EN; respuestas tardías/reintento/copia propia; cambio de usuario; archivo y ruta servidos; búsqueda corta/marca distinta). Sintaxis comprobada. No se repitieron pruebas anteriores.
+- [C] Fixture existente extraído a tests/helpers/shared-label-fixture.cjs; primer intento falló MODULE_NOT_FOUND por un nivel de más en la ruta relativa del helper. Corregido y casos nuevos aprobados. Lectura de un test HTTP que no existía se sustituyó por revisión directa de la composición. Sin fallos funcionales pendientes detectados en estos casos.
+- [C] Preparada complex-label-product-search.sql: función nueva de solo lectura con autorización de ámbito y permisos limitados; no altera tabla, datos, RLS ni funciones previas. Notas en LABEL_PRODUCT_SEARCH.md. Actualizada también la composición sintética local, excluible de publicación. Sin cambios en algoritmos, prescripciones o menú semanal.
+- [H] Pendientes autorización concreta para activar la función nueva en base del piloto, paquete nuevo sobre a37731f22bdee4673f916f6b18006541cdb8dac9, publicación y prueba física con dos cuentas. No se aplicó SQL remoto, commit, push ni despliegue; producción, 3929 y base recuperada intactos.
+
+
 ## Paquete de etiquetas compartidas y activación autorizada
 - [U] Autorizada la ampliación únicamente de la base del piloto; solicitado paquete y comando PowerShell, seguido del SHA exacto para Render. Esta autorización sustituye el pendiente de autorización de la entrada anterior.
 - [C] No hay conector administrativo ni credencial de base disponible en el entorno. Se reutiliza el ingreso privado por PowerShell: publicar-etiquetas.ps1 verifica paquete, solicita contraseña sin mostrarla, aplica el SQL con conexión fijada al piloto y detiene la publicación ante cualquier error. No se solicita contraseña por chat ni se almacena.

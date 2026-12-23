@@ -432,9 +432,10 @@ function createPilotServer({barcodeLookup,journeyServices=null,profileService=nu
     routes.set(route,[type,Buffer.from(html)]);
   }
   if(diaryService){
+    routes.set('/pilot-product-search.js',['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,'pilot-product-search.js'))]);
     routes.set('/pilot-barcode.js',['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,'pilot-barcode.js'))]);
     routes.set('/vendor/html5-qrcode.js',['text/javascript; charset=utf-8',fs.readFileSync(path.join(PUBLIC_ROOT,'vendor/html5-qrcode-2.3.8.min.js'))]);
-    for(const route of ['/index.html','/coach.html']){const [type,bytes]=routes.get(route);routes.set(route,[type,Buffer.from(bytes.toString().replace('<script src="/pilot-diary-ui.js"','<script src="/vendor/html5-qrcode.js" defer></script><script src="/pilot-barcode.js" defer></script><script src="/pilot-diary-ui.js"'))]);}
+    for(const route of ['/index.html','/coach.html']){const [type,bytes]=routes.get(route);routes.set(route,[type,Buffer.from(bytes.toString().replace('<script src="/pilot-diary-ui.js"','<script src="/vendor/html5-qrcode.js" defer></script><script src="/pilot-barcode.js" defer></script><script src="/pilot-product-search.js" defer></script><script src="/pilot-diary-ui.js"'))]);}
   }
   routes.set('/',routes.get('/index.html'));
   if(readOnly){

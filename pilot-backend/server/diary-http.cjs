@@ -2,7 +2,7 @@
 const {readJsonBody}=require('./manual-macros-http.cjs');
 async function handleDiary(req,res,service,approvedOrigin,barcodeLookup=require('./barcode-lookup.cjs').lookup){
   const route=req.url.split('?',1)[0];
-  if(!['/api/diary/barcode','/api/diary/day','/api/diary/foods','/api/diary/save','/api/diary/personal-foods'].includes(route))return false;
+  if(!['/api/diary/label-search','/api/diary/barcode','/api/diary/day','/api/diary/foods','/api/diary/save','/api/diary/personal-foods'].includes(route))return false;
   const send=(status,value)=>{if(!res.destroyed){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));}};
   try{
     if(!service){send(503,{error:'DIARY_DISABLED'});return true;}
@@ -11,7 +11,11 @@ async function handleDiary(req,res,service,approvedOrigin,barcodeLookup=require(
       (req.headers.origin&&req.headers.origin!==origin)||(writing&&req.headers.origin!==origin))throw new Error();
     const token=/^Bearer ([A-Za-z0-9._-]{1,8192})$/.exec(req.headers.authorization??'')?.[1];if(!token)throw new Error();
     const url=new URL(req.url,origin),keys=[...url.searchParams.keys()];let value;
-    if(route.endsWith('/barcode')){
+    if(route.endsWith('/label-search')){
+      if(keys.length!==3||['gymId','clientId','q'].some(k=>url.searchParams.getAll(k).length!==1))throw new Error();
+      value=await service.searchLabels(token,{gymId:url.searchParams.get('gymId'),clientId:url.searchParams.get('clientId')},url.searchParams.get('q'));
+    }
+    else if(route.endsWith('/barcode')){
       if(keys.length!==3||['gymId','clientId','code'].some(k=>url.searchParams.getAll(k).length!==1))throw new Error();
       const target={gymId:url.searchParams.get('gymId'),clientId:url.searchParams.get('clientId')},code=url.searchParams.get('code');
       if(!require('./barcode-lookup.cjs').validCode(code))throw new Error('INVALID_BARCODE');

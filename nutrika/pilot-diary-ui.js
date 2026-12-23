@@ -226,7 +226,7 @@
       const name=node('strong'),ref=node('span',undefined,'tg-muted'),note=node('p',undefined,'tg-pending');note.hidden=true;
       const qtyRow=node('label',undefined,'tg-qty');qtyRow.append(node('span',t('diary.quantity'),'tg-stat-label'),quantity,unit);
       form.append(qtyRow,save,message);detail.append(name,ref,note,form);
-      const rows=[];const matches=()=>{const q=search.value.trim().toLocaleLowerCase();return s.foods.filter(f=>foodName(f).toLocaleLowerCase().includes(q));};
+      const rows=[];const matches=()=>{const q=search.value.trim().toLocaleLowerCase();return s.foods.filter(f=>root.PilotProductSearch?root.PilotProductSearch.matches(f,q,foodName(f)):foodName(f).toLocaleLowerCase().includes(q));};
       let readAmount;
       function select(food){
         selected=food;detail.hidden=false;name.textContent=foodName(food);ref.textContent=perReference(food);
@@ -261,8 +261,12 @@
         if(!ok){message.textContent=t('diary.addNotConfirmed');save.disabled=false;}
       });
       const create=personalFoodForm(s,()=>current);
+      const sharedResults=node('section');
+      if(root.PilotProductSearch&&model.searchLabels)root.PilotProductSearch.mount(sharedResults,search,{document:doc,lang:()=>lang().getLang?.()??'es',
+        search:q=>model.searchLabels(s.target,q),isCurrent:()=>s===state,ownedFoods:()=>s.foods,
+        onDraft:create.importDraft,onExisting:food=>select(food)});
       search.addEventListener('input',renderResults);
-      body.append(chips,search,results,detail,create.details);r.append(head,body);
+      body.append(chips,search,results,sharedResults,detail,create.details);r.append(head,body);
       renderResults();
       const focus=focusFoodId&&s.foods.find(f=>f.foodId===focusFoodId);if(focus)select(focus);
       openPanel();
@@ -296,12 +300,13 @@
       const refRow=node('div',undefined,'tg-personal-ref');refRow.append(referenceQuantity,referenceUnit);
       const barcodeHost=node('section'),labelHost=node('section');
       const labelFields=root.PilotBarcode?.labelFields(labelHost,{document:doc,lang:()=>lang().getLang?.()??'es'});
-      if(root.PilotBarcode&&model.lookupBarcode)root.PilotBarcode.mount(barcodeHost,{document:doc,lang:()=>lang().getLang?.()??'es',lookup:code=>model.lookupBarcode(s.target,code),isCurrent:()=>s===state,
-       onExisting:food=>openAdd(currentMeal(),food.foodId),onDraft:draft=>{importedBarcode=draft.barcode;labelFields?.load(draft);details.open=true;
+      const importDraft=draft=>{if(s!==state)return;importedBarcode=draft.barcode;labelFields?.load(draft);details.open=true;
         const fields={displayName:name,profile,referenceQuantity,referenceUnit,sourceKind,sourceReference,...macroInputs};
         for(const [k,input] of Object.entries(fields))if(Object.hasOwn(draft,k))input.value=draft[k]??'';
         if(draft.referenceUnit)reference?.load(draft.referenceQuantity,draft.referenceUnit);syncProfile();
-       }});
+      };
+      if(root.PilotBarcode&&model.lookupBarcode)root.PilotBarcode.mount(barcodeHost,{document:doc,lang:()=>lang().getLang?.()??'es',lookup:code=>model.lookupBarcode(s.target,code),isCurrent:()=>s===state,
+       onExisting:food=>openAdd(currentMeal(),food.foodId),onDraft:importDraft});
       details.addEventListener('toggle',()=>{if(!details.open)root.PilotBarcode?.cancel();});
       form.append(barcodeHost,name,profile,refRow,macroBox,help,sourceKind,sourceReference,labelHost,createButton,createMessage);details.append(summaryEl,form);
       form.addEventListener('submit',async event=>{event.preventDefault();if(s!==state||createButton.disabled)return;createButton.disabled=true;
@@ -311,7 +316,7 @@
         try{const created=await model.createFood(s.target,draft);if(s===state){const meal=currentMeal();await show(s.target,s.date);if(state)openAdd(meal,created.foodId);}}
         catch{if(s===state){createMessage.textContent=t('diary.personalError');createButton.disabled=false;}}
       });
-      return {details,name};
+      return {details,name,importDraft};
     }
 
     // ---------- panel: editar cantidad o eliminar ----------
