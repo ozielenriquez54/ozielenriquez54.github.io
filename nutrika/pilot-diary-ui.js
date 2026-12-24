@@ -264,7 +264,8 @@
       const sharedResults=node('section');
       if(root.PilotProductSearch&&model.searchLabels)root.PilotProductSearch.mount(sharedResults,search,{document:doc,lang:()=>lang().getLang?.()??'es',
         search:q=>model.searchLabels(s.target,q),isCurrent:()=>s===state,ownedFoods:()=>s.foods,
-        onDraft:create.importDraft,onExisting:food=>select(food)});
+        existingActionLabel:()=>lang().getLang?.()==='en'?'Choose amount':'Elegir cantidad',
+        onDraft:create.importDraft,onExisting:food=>{select(food);detail.scrollIntoView?.({block:'nearest',behavior:'auto'});(quantity.disabled?save:quantity).focus?.({preventScroll:true});}});
       search.addEventListener('input',renderResults);
       body.append(chips,search,results,sharedResults,detail,create.details);r.append(head,body);
       renderResults();

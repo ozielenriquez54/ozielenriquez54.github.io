@@ -59,3 +59,24 @@ test('pilot serves the shared search script and connects its read-only endpoint'
  const asset=await fetch(origin+'/pilot-product-search.js');assert.equal(asset.status,200);assert.match(await asset.text(),/PilotProductSearch/);
  const response=await fetch(origin+'/api/diary/label-search?gymId=g&clientId=c&q=miel%20de%20maple',{headers:{Authorization:'Bearer synthetic'}});assert.equal(response.status,200);assert.equal((await response.json()).data.items[0].brand,draft.brand);
 });
+
+
+test('Diary shared own-food action visibly opens quantity in ES EN without logging until Add',async()=>{
+ for(const language of ['es','en']){
+  const {doc,ctx}=setup(),root=doc.createElement('main'),events=[],writes=[];
+  const storage=new Map();ctx.localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+  const make=doc.createElement;doc.createElement=tag=>{const n=make(tag);n.focus=()=>events.push({type:'focus',node:n});n.scrollIntoView=()=>events.push({type:'scroll',node:n});return n;};
+  ctx.PilotClientI18n.setLang(language);
+  const own={...draft,foodId:'own-maple',barcodes:[draft.barcode],weighingBasis:'AS_SOLD',preparationState:'AS_SOLD'};
+  const model={invalidate(){},foods:async()=>[own],read:async()=>({status:'OPEN',entries:[],totals:{}}),searchLabels:async()=>({items:[draft]}),save:async c=>{writes.push(c);return {status:'OPEN',entries:[],totals:{}};}};
+  await ctx.PilotDiaryUI.mount(root,{model,document:doc,i18n:ctx.PilotClientI18n,newId:()=> 'synthetic-operation'}).show({gymId:'g',clientId:'c'},'2026-12-21');
+  await find(root,n=>n.tagName==='button'&&/Agregar alimento|Add food/.test(n.textContent))[0].emit('click');
+  const input=find(root,n=>n.type==='search')[0];input.value='maple';await input.emit('input');await tick();
+  const button=find(root,n=>n.tagName==='button'&&n.textContent===(language==='es'?'Elegir cantidad':'Choose amount'))[0];assert.ok(button);
+  await button.emit('click');assert.equal(writes.length,0);assert.equal(input.value,'maple');
+  const focus=events.find(e=>e.type==='focus').node,detail=events.find(e=>e.type==='scroll').node;
+  assert.equal(focus.type,'number');assert.equal(focus.value,'30');assert.equal(detail.hidden,false);assert.ok(find(detail,n=>n===focus).length);
+  focus.value='20';await find(detail,n=>n.tagName==='form')[0].emit('submit');assert.equal(writes.length,1);
+  assert.match(JSON.stringify(writes[0]),/own-maple/);assert.match(JSON.stringify(writes[0]),/"quantity":20/);
+ }
+});

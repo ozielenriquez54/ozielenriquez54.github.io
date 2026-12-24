@@ -1,5 +1,30 @@
 # Decisiones — Twogramms
 
+## Paquete del acceso a cantidad en Diario
+- [C] Paquete de seis rutas verificado en copia aislada: parche aplicado a índice temporal con árbol idéntico, manifiesto con hashes y comprobación local del publicador aprobados. Diff revisado: solo etiqueta configurable, desplazamiento/foco, prueba nueva y continuidad. Sin commit, push ni despliegue durante la preparación.
+- [U] Solicitado paquete exclusivo del piloto para la corrección de Elegir cantidad.
+- [C] Base confirmada en copia de publicación: caeb3174de0874b32676a3584bfbe4036ceeba91; es también la referencia de reversión. Se reutiliza la prueba específica ES/EN aprobada, sin repetirla. Alcance: dos módulos de interfaz, su prueba y tres documentos de continuidad; no requiere SQL ni contraseña de base de datos.
+- [H] Pendientes ejecución del publicador, SHA nuevo, despliegue manual y validación física en iPhone. Destino exclusivo twogramms-preprod-test, Auto-Deploy Off y arranque nutricional existente.
+
+
+
+## Acción visible para elegir cantidad en Diario
+- [U] Autorizada corrección del botón de alimento propio encontrado entre productos compartidos.
+- [C] En Diario, la acción ahora dice Elegir cantidad / Choose amount. Selecciona el alimento mediante la función existente, desplaza el formulario a la vista y enfoca cantidad; si no se pesa, enfoca Agregar. No registra consumo automáticamente. Mis alimentos conserva su acción previa mediante etiqueta configurable del componente compartido.
+- [C] Prueba nueva y acotada ES/EN aprobada: texto, detalle visible, desplazamiento, foco, búsqueda conservada, cero escrituras al seleccionar y un registro explícito de cantidad 20 al enviar. No se repitieron casos anteriores.
+- [C] Primer intento del fixture falló al enviar por ausencia de generador de identificador en la simulación; se inyectó uno sintético. El segundo detectó que la simulación no persistía idioma; se agregó almacenamiento local simulado y se comprobaron ambos idiomas efectivamente. No son fallos del servicio remoto.
+- [H] Pendientes paquete/publicación de esta corrección y prueba física en iPhone. Sin SQL, commit, push ni despliegue; registros históricos intactos.
+
+
+
+## Validación por nombre y selección visible pendiente
+- [U] Usuario informó Live del paquete caeb3174de0874b32676a3584bfbe4036ceeba91 y búsqueda exitosa desde otra cuenta por miel de maple y maple. El nombre original guardado permanece visible.
+- [U] Reporta que Usar mi alimento guardado parece no hacer nada; debe desplazarse hasta cantidad y Agregar.
+- [C] Lectura acotada: el botón llama select(food), muestra el detalle y precarga la cantidad de referencia, pero no desplaza ni enfoca el formulario. No registra consumo; Agregar ejecuta esa operación. El formulario está después de los resultados compartidos.
+- [H] Propuesta pendiente: acción clara para elegir cantidad y llevar al formulario existente; conservar confirmación explícita de consumo. Sin cambios funcionales ni pruebas nuevas en esta revisión.
+
+
+
 ## Paquete de búsqueda de etiquetas y activación autorizada
 - [C] Paquete aislado de 20 rutas sobre a37731f22bdee4673f916f6b18006541cdb8dac9, también referencia de reversión. Parche aplicado a índice temporal con árbol idéntico; manifiesto con hashes, validación local del publicador y sintaxis PowerShell aprobados. Excluye vista sintética local y diagnósticos ajenos. Solo twogramms-preprod-test, Auto-Deploy Off y arranque nutricional existente. Comando en publicar-busqueda-etiquetas.ps1; imprime SHA_PARA_RENDER después de confirmar push.
 - [U] Autorizada la nueva consulta únicamente en la base del piloto. Solicitados paquete, comando PowerShell y SHA exacto posterior para Render; sustituye el pendiente de autorización anterior.

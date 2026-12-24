@@ -20,7 +20,7 @@
  }
  const sameLabel=(food,draft)=>normalize(food.brand)===normalize(draft.brand)&&(food.barcodes??[]).some(code=>String(code).replace(/^0+/,'')===draft.barcode.replace(/^0+/,''))&&
   ['referenceQuantity','referenceUnit','kcal','proteinG','carbsG','fatG'].every(k=>food[k]===draft[k]);
- function mount(host,input,{search,onDraft,onExisting,ownedFoods=()=>[],isCurrent=()=>true,enabled=()=>true,document:doc=root.document,lang=()=>root.PilotClientI18n?.getLang()??'es'}){
+ function mount(host,input,{search,onDraft,onExisting,existingActionLabel,ownedFoods=()=>[],isCurrent=()=>true,enabled=()=>true,document:doc=root.document,lang=()=>root.PilotClientI18n?.getLang()??'es'}){
   let ticket=0,timer=null,last=null;
   const t=(es,en)=>lang()==='en'?en:es,node=(tag,text)=>{const e=doc.createElement(tag);if(text)e.textContent=text;return e;};
   const valid=n=>n===ticket&&isCurrent()&&enabled()&&host.isConnected!==false;
@@ -44,7 +44,7 @@
       row.append(node('strong',draft.displayName),node('p',t('Marca: ','Brand: ')+draft.brand),node('p',draft.referenceQuantity+' '+draft.referenceUnit+' · '+fmt(draft.kcal,0)+' kcal · P '+fmt(draft.proteinG,1)+' g · C '+fmt(draft.carbsG,1)+' g · '+t('G','F')+' '+fmt(draft.fatG,1)+' g'),node('p',t('Fuente: ','Source: ')+draft.sourceReference));
       if(/Open Food Facts/i.test(draft.sourceReference))row.append(node('p','Open Food Facts · ODbL'));
       const own=ownedFoods().find(f=>sameLabel(f,draft));
-      row.append(button(own?t('Usar mi alimento guardado','Use my saved food'):t('Usar esta etiqueta','Use this label'),()=>{
+      row.append(button(own?(existingActionLabel?.()??t('Usar mi alimento guardado','Use my saved food')):t('Usar esta etiqueta','Use this label'),()=>{
        if(!valid(n))return;
        if(own)onExisting(own);else onDraft({...draft});
       }));host.append(row);
